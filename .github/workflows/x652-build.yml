@@ -1,0 +1,481 @@
+name: X652 kernel - manual build
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_repository:
+        description: Kernel repository (owner/name)
+        type: string
+        required: true
+        default: ReaganChomba/android_kernel_mediatek_mt6761-62-4.9
+      kernel_ref:
+        description: Kernel branch, tag or full commit SHA
+        type: string
+        required: true
+        default: x652/integration
+      touchscreen_firmware_url:
+        description: Optional HTTPS URL for the original touchscreen firmware; otherwise use the release asset
+        type: string
+        required: false
+      firmware_release_tag:
+        description: Release in THIS workflow repository containing the stock firmware asset
+        type: string
+        required: true
+        default: x652-build-inputs
+      jobs:
+        description: Parallel make jobs (1-16; two is suitable for smaller runners)
+        type: number
+        required: true
+        default: 2
+
+permissions:
+  contents: read
+
+concurrency:
+  group: x652-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    container:
+      # Ubuntu 22.04 supplies the legacy ncurses/tinfo ABI needed by Clang 6.
+      # The runner label and build userspace are deliberately separate.
+      image: ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
+    defaults:
+      run:
+        shell: bash
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      LC_ALL: C
+      TZ: UTC
+      FIRMWARE_NAME: focaltech_ts_fw_ft8006p_hdp_dsi_vdo_tm_tm_x652.bin
+      FIRMWARE_SHA256: 8ce1450336d4d61501f52b9056bba564b5878d7ecfd1f5052b2fcef4922d80a9
+      CLANG_REV: c9cc9e7d29b8970d8ddb734c88fb62d01e0b7279
+      GCC64_REV: 961622e926a1b21382dba4dd9fe0e5fb3ee5ab7c
+      GCC32_REV: cb7b3ac1b7fdb49474ff68761909934d1142f594
+
+    steps:
+      - name: Install explicit Ubuntu 22.04 build dependencies
+        run: |
+          set -euo pipefail
+          ci="$GITHUB_WORKSPACE/ci"
+          mkdir -p "$ci"/{logs,metadata,artifacts,firmware,toolchains}
+          {
+            echo "CI_ROOT=$ci"
+            echo "KERNEL_SRC=$GITHUB_WORKSPACE/kernel"
+            echo "KERNEL_OUT=$GITHUB_WORKSPACE/out"
+            echo "FIRMWARE_DIR=$ci/firmware"
+            echo "TOOLCHAINS=$ci/toolchains"
+          } >> "$GITHUB_ENV"
+          # Explicitly enable universe: legacy Python/ncurses packages live there.
+          cat > /etc/apt/sources.list <<'SOURCES'
+          deb http://archive.ubuntu.com/ubuntu jammy main universe
+          deb http://archive.ubuntu.com/ubuntu jammy-updates main universe
+          deb http://security.ubuntu.com/ubuntu jammy-security main universe
+          SOURCES
+          apt-get -o Acquire::Retries=3 update 2>&1 | tee "$ci/logs/apt-update.log"
+          apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            bc binutils bison build-essential ca-certificates curl \
+            device-tree-compiler file flex git kmod libc6-i386 \
+            lib32stdc++6 lib32z1 libelf-dev libncurses-dev libncurses5 \
+            libssl-dev libtinfo5 libxml2-utils lz4 lzop make pkg-config \
+            python2 python3 rsync unzip xz-utils zip zlib1g-dev zstd \
+            2>&1 | tee "$ci/logs/apt-install.log"
+          # Legacy MTK scripts use both `python` and /usr/bin/python.
+          if [[ ! -e /usr/bin/python ]]; then ln -s /usr/bin/python2 /usr/bin/python; fi
+          python --version 2>&1 | grep -F 'Python 2.7.'
+          dpkg-query -W > "$ci/metadata/ubuntu-packages.tsv"
+          cat /etc/os-release > "$ci/metadata/container-os-release"
+          uname -a > "$ci/metadata/runner-kernel.txt"
+          apt-get clean
+
+      - name: Check out the selected kernel source
+        # actions/checkout v7.0.1. No workflow-repository files are needed at runtime.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ inputs.kernel_repository }}
+          ref: ${{ inputs.kernel_ref }}
+          token: ${{ secrets.KERNEL_SOURCE_TOKEN || github.token }}
+          path: kernel
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download pinned Android Clang and GNU companion tools
+        run: |
+          set -euo pipefail
+          download_toolchain() {
+            local name="$1" url="$2"
+            local archive="$TOOLCHAINS/$name.tar.gz"
+            mkdir -p "$TOOLCHAINS/$name"
+            curl --fail --location --retry 5 --retry-all-errors \
+              --connect-timeout 30 --max-time 1800 --proto '=https' \
+              --output "$archive" "$url"
+            sha256sum "$archive" >> "$CI_ROOT/metadata/toolchain-archives.sha256"
+            printf '%s\t%s\n' "$name" "$url" >> "$CI_ROOT/metadata/toolchain-sources.tsv"
+            tar -xzf "$archive" -C "$TOOLCHAINS/$name"
+          }
+          download_toolchain clang \
+            "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/$CLANG_REV/clang-4691093.tar.gz"
+          download_toolchain aarch64 \
+            "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/$GCC64_REV.tar.gz"
+          download_toolchain arm \
+            "https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/$GCC32_REV.tar.gz"
+          # Gitiles gzip serialization can vary. Pin actual compiler/wrapper bytes,
+          # not the generated archive, and record each downloaded archive hash.
+          (
+            cd "$TOOLCHAINS"
+            sha256sum --check <<'COMPILER_HASHES'
+          5291ff8919079d34729b895190f6a9e6bd3bb284795aa80bda7073141a1b3183  clang/bin/clang-6.0
+          00105ada199cd355f2cf780af303e2a1cb71fc560432ef1e5b7cbd72d3a080c0  clang/bin/clang
+          3e24acd40f71d8509d6fe61a8eb69ba423669112e8136803476d6020de78beb6  aarch64/bin/real-aarch64-linux-android-gcc
+          d6feb5d499457af0e4ed41d45e008e61dc69a6b644940686703f2e8386461049  aarch64/bin/aarch64-linux-android-gcc
+          232034b1c73bcd28022f3aa42d66de9408e5cb3b21db52b16543719e8f6e5a2b  arm/bin/real-arm-linux-androideabi-gcc
+          d6feb5d499457af0e4ed41d45e008e61dc69a6b644940686703f2e8386461049  arm/bin/arm-linux-androideabi-gcc
+          COMPILER_HASHES
+          )
+          export PATH="$TOOLCHAINS/clang/bin:$TOOLCHAINS/aarch64/bin:$TOOLCHAINS/arm/bin:$PATH"
+          printf '%s\n' "$TOOLCHAINS/clang/bin" "$TOOLCHAINS/aarch64/bin" \
+            "$TOOLCHAINS/arm/bin" >> "$GITHUB_PATH"
+          {
+            clang --version
+            aarch64-linux-android-gcc --version
+            arm-linux-androideabi-gcc --version
+            aarch64-linux-android-ld --version
+            gcc --version
+            python2 --version 2>&1
+            python3 --version
+          } | tee "$CI_ROOT/metadata/toolchain-versions.txt"
+          clang --version | grep -F '4691093'
+          clang --version | grep -F 'clang version 6.0.2'
+          clang --version | grep -F 'r316199'
+          # Public compiler entry points are Python wrappers: inspect their actual ELF executables.
+          for tool in "$TOOLCHAINS/clang/bin/clang.real" \
+            "$TOOLCHAINS/aarch64/bin/real-aarch64-linux-android-gcc" \
+            "$TOOLCHAINS/arm/bin/real-arm-linux-androideabi-gcc" \
+            "$KERNEL_SRC/scripts/dtc/dtc_overlay" \
+            "$KERNEL_SRC/scripts/dtc/ufdt_apply_overlay"; do
+            ldd "$tool" > "$CI_ROOT/metadata/ldd-current.txt" 2>&1 || true
+            { printf '\n%s\n' "$tool"; cat "$CI_ROOT/metadata/ldd-current.txt"; } \
+              >> "$CI_ROOT/metadata/toolchain-ldd.txt"
+            if grep -q 'not found' "$CI_ROOT/metadata/ldd-current.txt"; then
+              cat "$CI_ROOT/metadata/ldd-current.txt"; exit 1
+            fi
+          done
+          printf 'int x652_compiler_probe;\n' > "$CI_ROOT/compiler-probe.c"
+          clang --target=aarch64-linux-gnu \
+            --gcc-toolchain="$TOOLCHAINS/aarch64" -no-integrated-as \
+            -ffreestanding -c "$CI_ROOT/compiler-probe.c" -o "$CI_ROOT/probe-aarch64.o"
+          aarch64-linux-android-ld -r "$CI_ROOT/probe-aarch64.o" -o "$CI_ROOT/probe-linked.o"
+          # Old ld-option probes omit KBUILD_CFLAGS; CC itself must select AArch64.
+          clang --target=aarch64-linux-gnu --gcc-toolchain="$TOOLCHAINS/aarch64" \
+            -x c /dev/null -c -o "$CI_ROOT/probe-ld-option.o"
+          aarch64-linux-android-ld --fix-cortex-a53-843419 \
+            "$CI_ROOT/probe-ld-option.o" -o "$CI_ROOT/probe-erratum.elf"
+          aarch64-linux-android-ld --no-apply-dynamic-relocs \
+            "$CI_ROOT/probe-ld-option.o" -o "$CI_ROOT/probe-reloc.elf"
+          arm-linux-androideabi-gcc -ffreestanding -c "$CI_ROOT/compiler-probe.c" \
+            -o "$CI_ROOT/probe-arm.o"
+          file "$CI_ROOT"/probe-*.o | tee "$CI_ROOT/metadata/compiler-smoke-test.txt"
+          cat > "$CI_ROOT/make-kernel" <<'MAKE_WRAPPER'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec make -C "$KERNEL_SRC" O="$KERNEL_OUT" \
+            ARCH=arm64 SUBARCH=arm64 LOCALVERSION= \
+            CC="$TOOLCHAINS/clang/bin/clang --target=aarch64-linux-gnu --gcc-toolchain=$TOOLCHAINS/aarch64" \
+            CROSS_COMPILE="$TOOLCHAINS/aarch64/bin/aarch64-linux-android-" \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32="$TOOLCHAINS/arm/bin/arm-linux-androideabi-" \
+            CROSS_COMPILE_COMPAT="$TOOLCHAINS/arm/bin/arm-linux-androideabi-" \
+            HOSTCC=gcc HOSTCXX=g++ \
+            HOSTCFLAGS='-O2 -Wall -Wmissing-prototypes -Wstrict-prototypes -fomit-frame-pointer -std=gnu89 -fcommon' \
+            PYTHON=python2 python=python2 "$@"
+          MAKE_WRAPPER
+          chmod +x "$CI_ROOT/make-kernel"
+
+      - name: Retrieve and verify the external stock touchscreen firmware
+        env:
+          FIRMWARE_URL: ${{ inputs.touchscreen_firmware_url || secrets.X652_TOUCH_FIRMWARE_URL }}
+          FIRMWARE_RELEASE: ${{ inputs.firmware_release_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Do not print private signed firmware URLs into the build logs.
+          if [[ -n "$FIRMWARE_URL" ]]; then echo "::add-mask::$FIRMWARE_URL"; fi
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess, urllib.parse, urllib.request
+          name = os.environ['FIRMWARE_NAME']
+          output = pathlib.Path(os.environ['FIRMWARE_DIR']) / name
+          url = os.environ.get('FIRMWARE_URL', '')
+          headers = []
+          if not url:
+              tag = urllib.parse.quote(os.environ['FIRMWARE_RELEASE'], safe='')
+              api = 'https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY']
+              request = urllib.request.Request(api + '/releases/tags/' + tag, headers={
+                  'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                  'Accept': 'application/vnd.github+json', 'User-Agent': 'x652-kernel-ci'})
+              try:
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      release = json.load(response)
+              except Exception as error:
+                  raise SystemExit('Stock firmware release is unavailable. Supply the exact HTTPS firmware URL '
+                                   'or upload the documented asset to the workflow repository release. '
+                                   'No generic firmware will be substituted.') from error
+              matches = [a for a in release['assets'] if a['name'] == name]
+              if len(matches) != 1:
+                  raise SystemExit('Release must contain exactly one stock firmware asset named ' + name)
+              url = matches[0]['url']
+              headers = ['-H', 'Accept: application/octet-stream',
+                         '-H', 'Authorization: Bearer ' + os.environ['GH_TOKEN']]
+          if urllib.parse.urlparse(url).scheme != 'https':
+              raise SystemExit('Firmware transport must be HTTPS')
+          subprocess.run(['curl', '--fail', '--location', '--retry', '5', '--retry-all-errors',
+                          '--connect-timeout', '30', '--max-time', '300', '--proto', '=https',
+                          *headers, '--output', str(output), url], check=True)
+          data = output.read_bytes()
+          digest = hashlib.sha256(data).hexdigest()
+          if len(data) != 131072 or digest != os.environ['FIRMWARE_SHA256']:
+              raise SystemExit('Firmware size/SHA-256 does not match preserved X652 stock evidence')
+          metadata = {'filename': name, 'bytes': len(data), 'sha256': digest,
+                      'source': 'external input; intentionally absent from kernel Git history'}
+          (pathlib.Path(os.environ['CI_ROOT'])/'metadata/firmware.json').write_text(json.dumps(metadata, indent=2)+'\n')
+          print('Verified exact X652 stock firmware:', name, digest)
+          PY
+
+      - name: Resolve X652 configuration and audit hardware selections
+        env:
+          BUILD_JOBS: ${{ inputs.jobs }}
+          REQUESTED_REPOSITORY: ${{ inputs.kernel_repository }}
+          REQUESTED_REF: ${{ inputs.kernel_ref }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_JOBS" =~ ^([1-9]|1[0-6])$ ]] || { echo 'jobs must be 1-16'; exit 1; }
+          echo "BUILD_JOBS=$BUILD_JOBS" >> "$GITHUB_ENV"
+          epoch="$(git -C "$KERNEL_SRC" show -s --format=%ct HEAD)"
+          {
+            echo "SOURCE_DATE_EPOCH=$epoch"
+            echo "KBUILD_BUILD_TIMESTAMP=$(date -u -d "@$epoch" '+%a %b %d %T UTC %Y')"
+            echo 'KBUILD_BUILD_USER=x652-ci'
+            echo 'KBUILD_BUILD_HOST=github-actions'
+            echo 'KBUILD_BUILD_VERSION=1'
+          } >> "$GITHUB_ENV"
+          mkdir -p "$KERNEL_OUT"
+          test -s "$KERNEL_SRC/arch/arm64/configs/x652_h627_defconfig"
+          test -L "$KERNEL_SRC/include/dt-bindings/input/linux-event-codes.h"
+          "$CI_ROOT/make-kernel" x652_h627_defconfig 2>&1 | tee "$CI_ROOT/logs/defconfig.log"
+          # Only the CI file location changes; no hardware/debug/module option is disabled.
+          "$KERNEL_SRC/scripts/config" --file "$KERNEL_OUT/.config" \
+            --set-str EXTRA_FIRMWARE_DIR "$FIRMWARE_DIR"
+          "$CI_ROOT/make-kernel" olddefconfig 2>&1 | tee "$CI_ROOT/logs/olddefconfig.log"
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess
+          source = pathlib.Path(os.environ['KERNEL_SRC'])
+          out = pathlib.Path(os.environ['KERNEL_OUT'])
+          metadata = pathlib.Path(os.environ['CI_ROOT'])/'metadata'
+          def config(path):
+              result = {}
+              for line in path.read_text().splitlines():
+                  if line.startswith('CONFIG_') and '=' in line:
+                      key, value = line.split('=', 1); result[key] = value
+              return result
+          expected = config(source/'arch/arm64/configs/x652_h627_defconfig')
+          actual = config(out/'.config')
+          differences = {k: {'defconfig': v, 'resolved': actual.get(k)} for k, v in expected.items()
+                         if actual.get(k) != v and k != 'CONFIG_EXTRA_FIRMWARE_DIR'}
+          required = {'CONFIG_ARM64':'y', 'CONFIG_X652_COMPAT':'y',
+                      'CONFIG_TOUCHSCREEN_MTK_FT8006P_NO_FLASH_COMMON':'y',
+                      'CONFIG_MTK_PMIC_CHIP_MT6357':'y', 'CONFIG_MTK_PMIC_WRAP_HAL':'y',
+                      'CONFIG_MTK_TINYSYS_SSPM_SUPPORT':'y', 'CONFIG_MTK_GAUGE_VERSION':'30',
+                      'CONFIG_MODULES':'y', 'CONFIG_MODVERSIONS':'y',
+                      'CONFIG_KALLSYMS':'y', 'CONFIG_DEBUG_INFO':'y', 'CONFIG_LOG_BUF_SHIFT':'22'}
+          missing = {k: actual.get(k) for k, v in required.items() if actual.get(k) != v}
+          removed_switches = [k for k in actual if k.startswith('CONFIG_TRAN_')]
+          report = {'changed_assignments': differences, 'missing_required': missing,
+                    'unexpected_TRAN': removed_switches,
+                    'intentional_path_override': {'CONFIG_EXTRA_FIRMWARE_DIR': actual.get('CONFIG_EXTRA_FIRMWARE_DIR')}}
+          (metadata/'config-audit.json').write_text(json.dumps(report, indent=2)+'\n')
+          (metadata/'source.json').write_text(json.dumps({
+              'repository': os.environ['REQUESTED_REPOSITORY'], 'requested_ref': os.environ['REQUESTED_REF'],
+              'commit': subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'], text=True).strip(),
+              'workflow_commit': os.environ['GITHUB_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
+              'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'], 'stock_compiler': 'Android Clang 6.0.2, 4691093, r316199',
+              'stock_kernel_release': '4.9.117+',
+              'companion_GNU_provenance': 'Pinned AOSP Android 9.0.0_r1 GCC4.9; exact stock binutils not independently established'
+          }, indent=2)+'\n')
+          if differences or missing or removed_switches:
+              raise SystemExit('Kconfig changed required/assigned values; inspect config-audit.json')
+          PY
+          cp "$KERNEL_OUT/.config" "$CI_ROOT/metadata/resolved.config"
+          cp "$KERNEL_SRC/arch/arm64/configs/x652_h627_defconfig" "$CI_ROOT/metadata/source-defconfig"
+          "$CI_ROOT/make-kernel" -s kernelrelease | tail -n 1 > "$CI_ROOT/metadata/kernel.release"
+          printf '%s\n' 'Build release must match all rebuilt modules. Equal stock vermagic alone does not prove ABI compatibility.' \
+            > "$CI_ROOT/metadata/module-abi-notice.txt"
+
+      - name: Build kernel, device trees and configured in-tree modules
+        id: compile
+        run: |
+          set -euo pipefail
+          # Sequential goals avoid concurrent recursive makes writing the same DTB.
+          "$CI_ROOT/make-kernel" -j"$BUILD_JOBS" Image.gz-dtb 2>&1 | tee "$CI_ROOT/logs/kernel-build.log"
+          "$CI_ROOT/make-kernel" -j"$BUILD_JOBS" dtbs 2>&1 | tee "$CI_ROOT/logs/dtb-build.log"
+          "$CI_ROOT/make-kernel" -j"$BUILD_JOBS" modules 2>&1 | tee "$CI_ROOT/logs/modules-build.log"
+
+      - name: Validate device trees and prepare module installation
+        id: prepare
+        run: |
+          set -euo pipefail
+          base="$KERNEL_OUT/arch/arm64/boot/dts/mediatek/mt6765.dtb"
+          overlay="$KERNEL_OUT/arch/arm64/boot/dts/mediatek/x652_h627.dtb"
+          test -s "$base" && test -s "$overlay"
+          fdtoverlay -i "$base" -o "$CI_ROOT/metadata/x652-merged.dtb" "$overlay" \
+            2>&1 | tee "$CI_ROOT/logs/fdtoverlay.log"
+          "$KERNEL_SRC/scripts/dtc/ufdt_apply_overlay" "$base" "$overlay" \
+            "$CI_ROOT/metadata/x652-merged-ufdt.dtb" 2>&1 | tee "$CI_ROOT/logs/ufdt-overlay.log"
+          "$CI_ROOT/make-kernel" modules_install INSTALL_MOD_PATH="$CI_ROOT/modules-root" \
+            DEPMOD=true 2>&1 | tee "$CI_ROOT/logs/modules-install.log"
+          release="$(cat "$CI_ROOT/metadata/kernel.release")"
+          # These two installation links point to ephemeral CI paths, not runtime files.
+          rm -f "$CI_ROOT/modules-root/lib/modules/$release/build" \
+                "$CI_ROOT/modules-root/lib/modules/$release/source"
+          depmod -a -b "$CI_ROOT/modules-root" "$release" \
+            2>&1 | tee "$CI_ROOT/logs/depmod.log"
+          "$CI_ROOT/make-kernel" headers_install INSTALL_HDR_PATH="$CI_ROOT/uapi-headers" \
+            2>&1 | tee "$CI_ROOT/logs/headers-install.log"
+          test -s "$KERNEL_OUT/vmlinux"
+          test -s "$KERNEL_OUT/System.map"
+          test -s "$KERNEL_OUT/Module.symvers"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          root = pathlib.Path(os.environ['CI_ROOT'])
+          release = (root/'metadata/kernel.release').read_text().strip()
+          modules = sorted((root/'modules-root').rglob('*.ko'))
+          inventory = []
+          for module in modules:
+              info = lambda field: subprocess.check_output(['modinfo','-F',field,str(module)], text=True).strip()
+              magic = info('vermagic')
+              if magic.split()[0] != release:
+                  raise SystemExit('Module/kernel release mismatch: ' + str(module))
+              if 'AArch64' not in subprocess.check_output(['readelf','-h',str(module)], text=True):
+                  raise SystemExit('Wrong module architecture: ' + str(module))
+              inventory.append({'path': str(module.relative_to(root/'modules-root')),
+                                'vermagic': magic, 'depends': info('depends'),
+                                'sha256': hashlib.sha256(module.read_bytes()).hexdigest()})
+          names = {m.name for m in modules}
+          if not {'tcp_westwood.ko','tcp_htcp.ko'} <= names:
+              raise SystemExit('Defconfig-selected in-tree TCP modules are missing')
+          (root/'metadata/module-inventory.json').write_text(json.dumps({
+              'kernel_release': release, 'in_tree_modules': inventory,
+              'external_vendor_modules_built': False,
+              'external_required': ['wmt_drv.ko','wmt_chrdev_wifi.ko','wlan_drv_gen4m.ko',
+                                    'bt_drv.ko','gps_drv.ko','fmradio_drv.ko','fpsgo.ko'],
+              'notice': 'External module sources are not supplied by this kernel tree. Stock vendor binaries are not copied into build artifacts.'
+          }, indent=2)+'\n')
+          PY
+
+      - name: Collect images, symbols, modules and failure diagnostics
+        if: ${{ always() }}
+        env:
+          COMPILE_OUTCOME: ${{ steps.compile.outcome }}
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+        run: |
+          set -euo pipefail
+          ci="${CI_ROOT:-$GITHUB_WORKSPACE/ci}"
+          out="${KERNEL_OUT:-$GITHUB_WORKSPACE/out}"
+          mkdir -p "$ci"/{logs,metadata,artifacts,images,symbols,prepared-build}
+          printf 'compile=%s\nprepare=%s\n' "$COMPILE_OUTCOME" "$PREPARE_OUTCOME" \
+            > "$ci/metadata/job-status.txt"
+          if [[ -f "$out/.config" ]]; then cp "$out/.config" "$ci/metadata/resolved.config"; fi
+          for name in Image Image.gz Image.gz-dtb; do
+            if [[ -s "$out/arch/arm64/boot/$name" ]]; then cp "$out/arch/arm64/boot/$name" "$ci/images/"; fi
+          done
+          for name in mt6765 x652_h627; do
+            if [[ -s "$out/arch/arm64/boot/dts/mediatek/$name.dtb" ]]; then
+              cp "$out/arch/arm64/boot/dts/mediatek/$name.dtb" "$ci/images/"
+            fi
+          done
+          if [[ -s "$ci/images/x652_h627.dtb" ]]; then
+            cp "$ci/images/x652_h627.dtb" "$ci/images/x652_h627.dtbo"
+            # Exact recovered X652 DTBO table: v0, one entry, payload at64, page2048.
+            # Unsigned output: stock certificate/AVB trailers cannot sign a changed overlay.
+            # Android DTBO fields follow dt_table.h; pad to the stock8MiB partition.
+            CI_ROOT="$ci" python3 - <<'PY'
+          import json, os, pathlib, struct
+          root = pathlib.Path(os.environ['CI_ROOT'])
+          data = (root/'images/x652_h627.dtbo').read_bytes()
+          if len(data) < 40 or struct.unpack_from('>I', data)[0] != 0xd00dfeed:
+              raise SystemExit('Overlay is not an FDT')
+          if struct.unpack_from('>I', data, 4)[0] != len(data):
+              raise SystemExit('Overlay size differs from FDT totalsize')
+          total = 64 + len(data)
+          if total > 8*1024*1024:
+              raise SystemExit('Overlay exceeds original DTBO partition')
+          header = struct.pack('>8I',0xd7b7ab1e,total,32,32,1,32,2048,0)
+          entry = struct.pack('>8I',len(data),64,0,0,0,0,0,0)
+          (root/'images/dtbo-unsigned.img').write_bytes(header+entry+data)
+          (root/'images/dtbo.img').write_bytes(header+entry+data+bytes(8*1024*1024-total))
+          (root/'metadata/dtbo-container.json').write_text(json.dumps({
+              'format':'Android DTBO v0', 'entries':1, 'entry_id':0, 'entry_revision':0,
+              'entry_custom':[0,0,0,0], 'payload_offset':64, 'page_size':2048,
+              'total_size':total, 'partition_size':8*1024*1024,
+              'signing':'unsigned; original MTK certificate and AVB trailer intentionally not reused',
+              'hardware_boot_validation':False}, indent=2)+'\n')
+          PY
+          fi
+          for name in vmlinux System.map Module.symvers; do
+            if [[ -s "$out/$name" ]]; then cp "$out/$name" "$ci/symbols/"; fi
+          done
+          if [[ -s "$out/vmlinux" ]] && [[ -x "${TOOLCHAINS:-}/aarch64/bin/aarch64-linux-android-nm" ]]; then
+            if ! "$TOOLCHAINS/aarch64/bin/aarch64-linux-android-nm" -n "$out/vmlinux" \
+              > "$ci/symbols/vmlinux.nm" 2> "$ci/logs/nm.log"; then
+              echo 'Could not enumerate this vmlinux; preserving the file and nm diagnostics.'
+              rm -f "$ci/symbols/vmlinux.nm"
+            fi
+          fi
+          for name in include/generated include/config arch/arm64/include/generated scripts/module.lds; do
+            if [[ -e "$out/$name" ]]; then
+              mkdir -p "$ci/prepared-build/$(dirname "$name")"
+              cp -a "$out/$name" "$ci/prepared-build/$name"
+            fi
+          done
+          cp -a "$ci/metadata" "$ci/prepared-build/"
+          printf '%s\n' \
+            'Prepared headers/metadata only, not a complete external-module SDK.' \
+            'External builds also require this exact kernel Git commit and compatible toolchains.' \
+            > "$ci/prepared-build/README.txt"
+          if command -v zstd >/dev/null; then
+            for pair in 'images:kernel-images' 'symbols:symbols' 'modules-root:modules' \
+              'prepared-build:build-metadata' 'uapi-headers:uapi-headers'; do
+              directory="${pair%%:*}"; label="${pair#*:}"
+              if [[ -d "$ci/$directory" ]] && [[ -n "$(find "$ci/$directory" -type f -print -quit)" ]]; then
+                tar -C "$ci/$directory" -cf - . | zstd -T2 -3 -o "$ci/artifacts/x652-$label.tar.zst"
+              fi
+            done
+          else
+            echo 'zstd unavailable after dependency failure; raw logs and metadata will still be uploaded.'
+          fi
+          if [[ -n "$(find "$ci/artifacts" -maxdepth 1 -type f -print -quit)" ]]; then
+            (cd "$ci/artifacts" && sha256sum ./*.tar.zst > SHA256SUMS)
+          fi
+          {
+            echo '## X652 manual kernel build'
+            printf '\nCompilation: `%s`; DT/module preparation: `%s`.\n' "$COMPILE_OUTCOME" "$PREPARE_OUTCOME"
+            echo 'Artifacts may be partial when a preceding step failed; inspect job status and logs.'
+            echo 'External connectivity/FPSGO modules and hardware acceptance remain separate requirements.'
+            echo 'These are build outputs, not a signed or validated flashable boot/vendor image set.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build outputs and logs (also on failure)
+        if: ${{ always() }}
+        # actions/upload-artifact v7.0.2. Tar preserves Unix modes and symlinks.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: x652-kernel-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ci/artifacts/
+            ci/metadata/
+            ci/logs/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

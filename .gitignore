@@ -118,3 +118,8 @@ all.config
 
 # fetched Android config fragments
 kernel/configs/android-*.cfg
+
+# Keep the portable manual X652 CI workflow in source control.
+!/.github/
+!/.github/workflows/
+!/.github/workflows/x652-build.yml
