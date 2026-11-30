@@ -12,6 +12,7 @@
  */
 
 #include <linux/io.h>
+#include <linux/kernel.h>
 
 #include "ccu_cmn.h"
 #include "ccu_reg.h"
@@ -32,6 +33,14 @@ enum mb_result mailbox_init(struct ccu_mailbox_t *apmcu_mb_addr,
 {
 	_ccu_mailbox = ccu_mb_addr;
 	_apmcu_mailbox = apmcu_mb_addr;
+#ifdef CONFIG_X652_COMPAT
+	/* Stock mailbox_init (EA 0x874b13c) publishes pointers and a barrier.
+	 * Firmware owns initialization; clearing its rings loses queued messages.
+	 */
+	BUILD_BUG_ON(sizeof(struct ccu_msg_t) != 16);
+	BUILD_BUG_ON(offsetof(struct ccu_mailbox_t, queue) != 8);
+	BUILD_BUG_ON(sizeof(struct ccu_mailbox_t) != 0x88);
+#else
 
 	LOG_DBG("ccu_mailbox addr: %p\n", _ccu_mailbox);
 	LOG_DBG("apmcu_mailbox addr: %p\n", _apmcu_mailbox);
@@ -39,6 +48,7 @@ enum mb_result mailbox_init(struct ccu_mailbox_t *apmcu_mb_addr,
 		ccu_memclr(_ccu_mailbox, sizeof(struct ccu_mailbox_t)));
 	LOG_DBG("memclr _apmcu_mailbox: %d\n",
 		ccu_memclr(_apmcu_mailbox, sizeof(struct ccu_mailbox_t)));
+#endif
 
 	/* memory barrier to check mailbox value wrote into DRAM*/
 	/* instead of keep in CPU write buffer*/

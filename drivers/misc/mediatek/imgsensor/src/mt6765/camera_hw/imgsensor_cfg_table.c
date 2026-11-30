@@ -30,6 +30,9 @@ enum IMGSENSOR_RETURN
 	imgsensor_hw_mclk_open
 };
 
+#ifdef CONFIG_X652_COMPAT
+#include "../camera_project/x652_h627/board_power.h"
+#else
 struct IMGSENSOR_HW_CFG imgsensor_custom_config[] = {
 	{
 		IMGSENSOR_SENSOR_IDX_MAIN,
@@ -678,4 +681,5 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 	/* add new sensor before this line */
 	{NULL,},
 };
+#endif /* CONFIG_X652_COMPAT */
 

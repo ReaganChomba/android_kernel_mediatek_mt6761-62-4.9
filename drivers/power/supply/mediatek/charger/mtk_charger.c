@@ -1620,7 +1620,8 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 	info->enable_sw_safety_timer =
 			of_property_read_bool(np, "enable_sw_safety_timer");
 	info->sw_safety_timer_setting = info->enable_sw_safety_timer;
-	info->enable_sw_jeita = of_property_read_bool(np, "enable_sw_jeita");
+	info->enable_sw_jeita = IS_ENABLED(CONFIG_MTK_JEITA_STANDARD_SUPPORT) ||
+		of_property_read_bool(np, "enable_sw_jeita");
 	info->enable_pe_plus = of_property_read_bool(np, "enable_pe_plus");
 	info->enable_pe_2 = of_property_read_bool(np, "enable_pe_2");
 	info->enable_pe_4 = of_property_read_bool(np, "enable_pe_4");

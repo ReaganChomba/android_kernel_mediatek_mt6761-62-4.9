@@ -259,6 +259,14 @@ void PMIC_LP_INIT_SETTING(void)
 	PMICLOG("[PMIC_LP_INIT_SETTING_v1] Chip Ver = %d\n"
 		, g_pmic_chip_version);
 #if LP_INIT_SETTING_VERIFIED
+#ifdef CONFIG_X652_COMPAT
+	/* Exact ordered X652 suspend/deep-idle calls; do not add the donor
+	 * VCORE calls absent from the linked stock implementation.
+	 */
+#define LP_STEP(name, user, enable, mode) name(user, enable, mode);
+#include "x652_lp_steps.inc"
+#undef LP_STEP
+#else
 	/*Suspend*/
 	pmic_buck_vproc_lp(SW, 1, SW_OFF);
 	pmic_buck_vcore_lp(SRCLKEN0, 1, HW_LP);
@@ -325,6 +333,7 @@ void PMIC_LP_INIT_SETTING(void)
 	pmic_ldo_vibr_lp(SW, 1, SW_OFF);
 	pmic_ldo_vusb33_lp(SRCLKEN2, 1, HW_LP);
 	pmic_ldo_tref_lp(SRCLKEN2, 1, HW_OFF);
+#endif /* CONFIG_X652_COMPAT */
 #endif /*LP_INIT_SETTING_VERIFIED*/
 }
 #elif defined(CONFIG_MACH_MT6761)

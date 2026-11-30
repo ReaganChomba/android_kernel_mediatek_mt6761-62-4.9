@@ -19,8 +19,13 @@ struct GPIO_PINCTRL gpio_pinctrl_list[GPIO_CTRL_STATE_MAX_NUM] = {
 	{"cam0_pnd0"},
 	{"cam0_rst1"},
 	{"cam0_rst0"},
+#ifdef CONFIG_X652_COMPAT
+	{"cam0_vcama_on"},
+	{"cam0_vcama_off"},
+#else
 	{NULL},
 	{NULL},
+#endif
 	{"cam0_vcamd_on"},
 	{"cam0_vcamd_off"},
 	{NULL},
@@ -55,6 +60,11 @@ struct GPIO_PINCTRL gpio_pinctrl_list[GPIO_CTRL_STATE_MAX_NUM] = {
 	{NULL},
 	{NULL},
 
+#ifdef CONFIG_X652_COMPAT
+	/* GC6153 slot: only PDN states are present in the recovered DTBO. */
+	{"cam4_pnd1"}, {"cam4_pnd0"},
+	{NULL}, {NULL}, {NULL}, {NULL}, {NULL}, {NULL},
+#endif
 #ifdef MIPI_SWITCH
 	{"cam_mipi_switch_en_1"},
 	{"cam_mipi_switch_en_0"},
@@ -179,6 +189,10 @@ static enum IMGSENSOR_RETURN gpio_set(
 
 		(sensor_idx == IMGSENSOR_SENSOR_IDX_MAIN2)
 			? GPIO_CTRL_STATE_CAM2_PDN_H :
+#ifdef CONFIG_X652_COMPAT
+		(sensor_idx == IMGSENSOR_SENSOR_IDX_MAIN4)
+			? GPIO_CTRL_STATE_CAM4_PDN_H :
+#endif
 			GPIO_CTRL_STATE_CAM3_PDN_H;
 
 		ppinctrl_state =

@@ -41,12 +41,22 @@ struct REGULATOR_CTRL regulator_control[REGULATOR_TYPE_MAX_NUM] = {
 	{"vcama_sub"},
 	{"vcamd_sub"},
 	{"vcamio_sub"},
+#ifdef CONFIG_X652_COMPAT
+	{"vcamaf_sub"},
+#endif
 	{"vcama_main2"},
 	{"vcamd_main2"},
 	{"vcamio_main2"},
+#ifdef CONFIG_X652_COMPAT
+	{"vcamaf_main2"},
+#endif
 	{"vcama_sub2"},
 	{"vcamd_sub2"},
-	{"vcamio_sub2"}
+	{"vcamio_sub2"},
+#ifdef CONFIG_X652_COMPAT
+	{"vcamaf_sub2"},
+	{"vcama_main3"}, {"vcamd_main3"}, {"vcamio_main3"},
+#endif
 };
 
 static struct REGULATOR reg_instance;
@@ -197,9 +207,11 @@ static enum IMGSENSOR_RETURN regulator_init(void *pinstance)
 		preg->pregulator[i] =
 		    regulator_get(pdevice, pregulator_ctrl->pregulator_type);
 
-		if (preg->pregulator[i] == NULL)
+		if (IS_ERR_OR_NULL(preg->pregulator[i])) {
 			pr_err("regulator[%d]  %s fail!\n",
 				i, pregulator_ctrl->pregulator_type);
+			preg->pregulator[i] = NULL;
+		}
 
 		atomic_set(&preg->enable_cnt[i], 0);
 	}
@@ -249,6 +261,10 @@ static enum IMGSENSOR_RETURN regulator_set(
 		? REGULATOR_TYPE_SUB_VCAMA
 		: (sensor_idx == IMGSENSOR_SENSOR_IDX_MAIN2)
 		? REGULATOR_TYPE_MAIN2_VCAMA
+#ifdef CONFIG_X652_COMPAT
+		: (sensor_idx == IMGSENSOR_SENSOR_IDX_MAIN4)
+		? REGULATOR_TYPE_MAIN3_VCAMA
+#endif
 		: REGULATOR_TYPE_SUB2_VCAMA;
 
 	pregulator =

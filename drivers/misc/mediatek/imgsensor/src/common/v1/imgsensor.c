@@ -49,6 +49,9 @@
 
 
 #include "imgsensor_sensor_list.h"
+#ifdef CONFIG_X652_COMPAT
+#include "../../mt6765/camera_project/x652_h627/slot_selection.h"
+#endif
 #include "imgsensor_hw.h"
 #include "imgsensor_i2c.h"
 #include "imgsensor_proc.h"
@@ -567,6 +570,11 @@ int imgsensor_set_driver(struct IMGSENSOR_SENSOR *psensor)
 		if (orderedSearchList[i] == -1)
 			continue;
 		drv_idx = orderedSearchList[i];
+#ifdef CONFIG_X652_COMPAT
+		if (!x652_camera_sensor_allowed(psensor_inst->sensor_idx,
+					pSensorList[drv_idx].name))
+			continue;
+#endif
 		if (pSensorList[drv_idx].init) {
 			pSensorList[drv_idx].init(&psensor->pfunc);
 			if (psensor->pfunc) {

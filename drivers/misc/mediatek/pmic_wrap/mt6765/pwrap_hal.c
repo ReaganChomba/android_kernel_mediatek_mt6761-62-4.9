@@ -1400,7 +1400,7 @@ static inline void pwrap_dump_ap_register(void)
 	WRAP_WR32(PMIC_WRAP_WACS2_EN, 0x0);
 	WRAP_WR32(PMIC_WRAP_MONITOR_CTRL_0, 0x8); /* clear log */
 
-#ifdef PMIC_WRAP_MATCH_SUPPORT
+#if defined(PMIC_WRAP_MATCH_SUPPORT) || defined(CONFIG_X652_COMPAT)
 	/* Matching mode and Stop recording after interrupt trigger */
 	WRAP_WR32(PMIC_WRAP_MONITOR_CTRL_0, 0x5); /* reenable */
 #else
@@ -1471,7 +1471,7 @@ static void pwrap_logging_at_isr(void)
 
 	WRAP_WR32(PMIC_WRAP_MONITOR_CTRL_0, 0x8); /* clear log */
 
-#ifdef PMIC_WRAP_MATCH_SUPPORT
+#if defined(PMIC_WRAP_MATCH_SUPPORT) || defined(CONFIG_X652_COMPAT)
 	/* Matching mode and Stop recording after interrupt trigger */
 	WRAP_WR32(PMIC_WRAP_MONITOR_CTRL_0, 0x5); /* reenable */
 #else

@@ -55,6 +55,17 @@ config TOUCHSCREEN_MTK_FOCALTECH_TS
 	  module will be called.
 
 source "drivers/input/touchscreen/mediatek/focaltech_touch/Kconfig"
+
+config TOUCHSCREEN_MTK_FT8006P_NO_FLASH_COMMON
+	bool "X652 FT8006P no-flash SPI touchscreen"
+	depends on TOUCHSCREEN_MTK && SPI
+	select FW_LOADER
+	help
+	  Build the reconstructed X652 FocalTech FT8006P no-flash driver.  This
+	  is an SPI/TPD driver and must not be used with the generic I2C FocalTech
+	  selection above.
+
+source "drivers/input/touchscreen/mediatek/ft8006p_no_flash/Kconfig"
 config TOUCHSCREEN_MTK_GT1151
 	bool "GT1151 for Mediatek package"
 	default n

@@ -913,6 +913,8 @@ struct LCM_DRIVER {
 	void (*set_pwm_for_mix)(int enable);
 
 	void (*aod)(int enter);
+	/* X652 vendor extension: deferred DCS display-on after sleep-out. */
+	void (*display_on)(void);
 };
 
 /* LCM Driver Functions */

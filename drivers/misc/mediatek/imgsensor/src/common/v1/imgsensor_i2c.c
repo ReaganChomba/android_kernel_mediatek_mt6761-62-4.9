@@ -21,6 +21,10 @@ static const struct i2c_device_id gi2c_dev_id[] = {
 	{IMGSENSOR_I2C_DRV_NAME_0, 0},
 	{IMGSENSOR_I2C_DRV_NAME_1, 0},
 	{IMGSENSOR_I2C_DRV_NAME_2, 0},
+#ifdef CONFIG_X652_COMPAT
+	{IMGSENSOR_I2C_DRV_NAME_3, 0},
+	{IMGSENSOR_I2C_DRV_NAME_4, 0},
+#endif
 	{}
 };
 
@@ -37,6 +41,14 @@ static const struct of_device_id gof_device_id_2[] = {
 	{ .compatible = IMGSENSOR_I2C_OF_DRV_NAME_2, },
 	{}
 };
+#ifdef CONFIG_X652_COMPAT
+static const struct of_device_id gof_device_id_3[] = {
+	{ .compatible = IMGSENSOR_I2C_OF_DRV_NAME_3 }, {}
+};
+static const struct of_device_id gof_device_id_4[] = {
+	{ .compatible = IMGSENSOR_I2C_OF_DRV_NAME_4 }, {}
+};
+#endif
 #endif
 
 static int
@@ -62,8 +74,29 @@ imgsensor_i2c_probe_2(struct i2c_client *client, const struct i2c_device_id *id)
 
 static int imgsensor_i2c_remove(struct i2c_client *client)
 {
+	unsigned int i;
+
+	for (i = 0; i < IMGSENSOR_I2C_DEV_MAX_NUM; i++)
+		if (gi2c.inst[i].pi2c_client == client)
+			gi2c.inst[i].pi2c_client = NULL;
 	return 0;
 }
+
+#ifdef CONFIG_X652_COMPAT
+static int imgsensor_i2c_probe_3(struct i2c_client *client,
+				const struct i2c_device_id *id)
+{
+	gi2c.inst[IMGSENSOR_I2C_DEV_3].pi2c_client = client;
+	return 0;
+}
+
+static int imgsensor_i2c_probe_4(struct i2c_client *client,
+				const struct i2c_device_id *id)
+{
+	gi2c.inst[IMGSENSOR_I2C_DEV_4].pi2c_client = client;
+	return 0;
+}
+#endif
 
 static struct i2c_driver gi2c_driver[IMGSENSOR_I2C_DEV_MAX_NUM] = {
 	{
@@ -102,6 +135,27 @@ static struct i2c_driver gi2c_driver[IMGSENSOR_I2C_DEV_MAX_NUM] = {
 		},
 		.id_table = gi2c_dev_id,
 	}
+#ifdef CONFIG_X652_COMPAT
+	, {
+		.probe = imgsensor_i2c_probe_3,
+		.remove = imgsensor_i2c_remove,
+		.driver = {
+			.name = IMGSENSOR_I2C_DRV_NAME_3,
+			.owner = THIS_MODULE,
+			.of_match_table = of_match_ptr(gof_device_id_3),
+		},
+		.id_table = gi2c_dev_id,
+	}, {
+		.probe = imgsensor_i2c_probe_4,
+		.remove = imgsensor_i2c_remove,
+		.driver = {
+			.name = IMGSENSOR_I2C_DRV_NAME_4,
+			.owner = THIS_MODULE,
+			.of_match_table = of_match_ptr(gof_device_id_4),
+		},
+		.id_table = gi2c_dev_id,
+	}
+#endif
 };
 
 enum IMGSENSOR_RETURN imgsensor_i2c_create(void)
@@ -148,6 +202,9 @@ enum IMGSENSOR_RETURN imgsensor_i2c_buffer_mode(int enable)
 
 	enum   IMGSENSOR_RETURN    ret   = IMGSENSOR_RETURN_SUCCESS;
 
+	if (!pinst->pi2c_client)
+		return IMGSENSOR_RETURN_ERROR;
+
 	pr_debug("i2c_buf_mode_en %d\n", enable);
 
 	ret = (enable) ?
@@ -169,6 +226,8 @@ enum IMGSENSOR_RETURN imgsensor_i2c_read(
 	struct IMGSENSOR_I2C_INST *pinst = pi2c_cfg->pinst;
 	enum   IMGSENSOR_RETURN    ret   = IMGSENSOR_RETURN_SUCCESS;
 
+	if (!pinst || !pinst->pi2c_client)
+		return IMGSENSOR_RETURN_ERROR;
 	mutex_lock(&pi2c_cfg->i2c_mutex);
 
 	pinst->msg[0].addr  = id >> 1;
@@ -222,6 +281,8 @@ enum IMGSENSOR_RETURN imgsensor_i2c_write(
 	u8                 *pend  = pwrite_data + write_length;
 	int i   = 0;
 
+	if (!pinst || !pinst->pi2c_client || !write_per_cycle)
+		return IMGSENSOR_RETURN_ERROR;
 	mutex_lock(&pi2c_cfg->i2c_mutex);
 
 	while (pdata < pend && i < IMGSENSOR_I2C_CMD_LENGTH_MAX) {

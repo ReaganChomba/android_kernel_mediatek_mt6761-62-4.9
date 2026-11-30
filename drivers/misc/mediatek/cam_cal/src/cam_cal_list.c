@@ -15,6 +15,12 @@
 #include "kd_imgsensor.h"
 
 struct stCAM_CAL_LIST_STRUCT g_camCalList[] = {
+#ifdef CONFIG_X652_COMPAT
+	/* Target 24-byte records adapted by name to native read-only records. */
+	{0x310a, 0xa0, Common_read_region},
+	{0x0841, 0xa2, Common_read_region},
+	{0x5035, 0xa0, x652_sensorotp_read_region},
+#endif
 /*Below is commom sensor */
 	{IMX230_SENSOR_ID, 0xA0, Common_read_region},
 	{S5K2T7SP_SENSOR_ID, 0xA4, Common_read_region},

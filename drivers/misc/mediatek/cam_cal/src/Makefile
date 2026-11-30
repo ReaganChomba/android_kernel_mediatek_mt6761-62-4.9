@@ -17,6 +17,7 @@ else
 obj-y += eeprom_driver.o
 obj-y += eeprom_I2C_driver.o
 obj-y += cam_cal_list.o
+obj-$(CONFIG_X652_COMPAT) += x652_sensorotp.o
 endif
 #$(info cam_cal: makefile end)
 

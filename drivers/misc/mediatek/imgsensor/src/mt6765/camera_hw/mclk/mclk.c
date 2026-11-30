@@ -19,6 +19,9 @@ struct MCLK_PINCTRL_NAMES
 	{{"cam1_mclk_off"}, {"cam1_mclk_on"} },
 	{{"cam2_mclk_off"}, {"cam2_mclk_on"} },
 	{{"cam3_mclk_off"}, {"cam3_mclk_on"} },
+#ifdef CONFIG_X652_COMPAT
+	{{"cam4_mclk_off"}, {"cam4_mclk_on"} },
+#endif
 };
 
 

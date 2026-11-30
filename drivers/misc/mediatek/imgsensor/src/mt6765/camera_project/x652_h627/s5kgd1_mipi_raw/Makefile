@@ -1,0 +1,1 @@
+obj-y += native.o

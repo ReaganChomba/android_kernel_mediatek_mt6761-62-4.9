@@ -52,6 +52,10 @@ unsigned int cam_cal_get_sensor_list
 /* Common EEPROM read i2C function */
 unsigned int Common_read_region(struct i2c_client *client, unsigned int addr,
 				unsigned char *data, unsigned int size);
+#ifdef CONFIG_X652_COMPAT
+unsigned int x652_sensorotp_read_region(struct i2c_client *, unsigned int,
+				      unsigned char *, unsigned int);
+#endif
 
 
 #endif				/* __CAM_CAL_LIST_H */

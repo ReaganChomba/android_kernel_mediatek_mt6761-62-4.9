@@ -48,6 +48,9 @@
 #include "ddp_reg.h"
 #include "disp_session.h"
 #include "primary_display.h"
+#ifdef CONFIG_X652_COMPAT
+#include "../../../lcm/x652_lcm_state.h"
+#endif
 #include "cmdq_def.h"
 #include "cmdq_record.h"
 #include "cmdq_reg.h"
@@ -4689,6 +4692,10 @@ int primary_display_suspend(void)
 	} else if (primary_display_get_power_mode_nolock() == FB_SUSPEND) {
 		DISPCHECK("[POWER]lcm suspend[begin]\n");
 		disp_lcm_suspend(pgc->plcm);
+#ifdef CONFIG_X652_COMPAT
+		/* Stock primary_display_suspend arms the next PWM display-on. */
+		WRITE_ONCE(x652_lcm_display_on_pending, 1);
+#endif
 		DISPCHECK("[POWER]lcm suspend[end]\n");
 		mmprofile_log_ex(ddp_mmp_get_events()->primary_suspend,
 			MMPROFILE_FLAG_PULSE, 0, 6);

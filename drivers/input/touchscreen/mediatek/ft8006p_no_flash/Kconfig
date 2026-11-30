@@ -1,0 +1,2 @@
+# This directory intentionally has no independently selectable symbols.  The
+# public selection is kept with the other MTK TPD choices in ../Kconfig.

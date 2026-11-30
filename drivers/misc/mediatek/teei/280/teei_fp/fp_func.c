@@ -25,6 +25,7 @@
 #include <linux/io.h>
 #include <linux/uaccess.h>
 #include <asm/cacheflush.h>
+#include <asm/unaligned.h>
 #include <linux/semaphore.h>
 #include <linux/slab.h>
 #include "fp_func.h"
@@ -131,9 +132,10 @@ static long fp_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 	}
 		/* TODO compute args length */
 		/* [11-15] is the length of data */
-		args_len = *((unsigned int *)(args + 12));
+		args_len = get_unaligned_le32(args + 12);
 
-		if (args_len + 16 > MICROTRUST_FP_SIZE) {
+		/* Preserve the 512 KiB frame ceiling without u32 wraparound. */
+		if (args_len > MICROTRUST_FP_SIZE - sizeof(args)) {
 			IMSG_ERROR("args_len is invalid!.\n");
 			up(&fp_api_lock);
 			return -EFAULT;

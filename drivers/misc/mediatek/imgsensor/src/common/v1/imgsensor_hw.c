@@ -22,11 +22,18 @@
 
 
 #include "imgsensor_hw.h"
+#ifdef CONFIG_X652_COMPAT
+#include "../../mt6765/camera_project/x652_h627/slot_selection.h"
+#endif
 
 char *imgsensor_sensor_idx_name[IMGSENSOR_SENSOR_IDX_MAX_NUM] = {
 	IMGSENSOR_SENSOR_IDX_NAME_MAIN,
 	IMGSENSOR_SENSOR_IDX_NAME_SUB,
 	IMGSENSOR_SENSOR_IDX_NAME_MAIN2,
+	IMGSENSOR_SENSOR_IDX_NAME_SUB2,
+#ifdef CONFIG_X652_COMPAT
+	IMGSENSOR_SENSOR_IDX_NAME_MAIN4,
+#endif
 };
 
 enum IMGSENSOR_RETURN imgsensor_hw_release_all(struct IMGSENSOR_HW *phw)
@@ -50,6 +57,8 @@ enum IMGSENSOR_RETURN imgsensor_hw_init(struct IMGSENSOR_HW *phw)
 		if (hw_open[i] != NULL)
 			(hw_open[i])(&phw->pdev[i]);
 
+		if (!phw->pdev[i])
+			return IMGSENSOR_RETURN_ERROR;
 		if (phw->pdev[i]->init != NULL)
 			(phw->pdev[i]->init)(phw->pdev[i]->pinstance);
 	}
@@ -58,18 +67,24 @@ enum IMGSENSOR_RETURN imgsensor_hw_init(struct IMGSENSOR_HW *phw)
 		psensor_pwr = &phw->sensor_pwr[i];
 
 		pcust_pwr_cfg = imgsensor_custom_config;
-		while (pcust_pwr_cfg->sensor_idx != i)
+		while (pcust_pwr_cfg->sensor_idx != IMGSENSOR_SENSOR_IDX_NONE &&
+		       pcust_pwr_cfg->sensor_idx != i)
 			pcust_pwr_cfg++;
 
 		if (pcust_pwr_cfg->sensor_idx == IMGSENSOR_SENSOR_IDX_NONE)
 			continue;
 
 		ppwr_info = pcust_pwr_cfg->pwr_info;
-		while (ppwr_info->pin != IMGSENSOR_HW_PIN_NONE) {
+		while (ppwr_info < pcust_pwr_cfg->pwr_info +
+		       IMGSENSOR_HW_POWER_INFO_MAX &&
+		       ppwr_info->pin != IMGSENSOR_HW_PIN_NONE) {
 			for (j = 0; j < IMGSENSOR_HW_ID_MAX_NUM; j++)
 				if (ppwr_info->id == phw->pdev[j]->id)
 					break;
 
+			if (j == IMGSENSOR_HW_ID_MAX_NUM ||
+			    ppwr_info->pin >= IMGSENSOR_HW_PIN_MAX_NUM)
+				return IMGSENSOR_RETURN_ERROR;
 			psensor_pwr->id[ppwr_info->pin] = j;
 			ppwr_info++;
 		}
@@ -93,19 +108,20 @@ static enum IMGSENSOR_RETURN imgsensor_hw_power_sequence(
 	struct IMGSENSOR_HW_DEVICE       *pdev;
 	int                               pin_cnt = 0;
 
-	while (ppwr_seq->idx != NULL &&
-		ppwr_seq < ppower_sequence + IMGSENSOR_HW_SENSOR_MAX_NUM &&
+	while (ppwr_seq < ppower_sequence + IMGSENSOR_HW_SENSOR_MAX_NUM &&
+		ppwr_seq->idx != NULL &&
 		strcmp(ppwr_seq->idx, pcurr_idx)) {
 		ppwr_seq++;
 	}
 
-	if (ppwr_seq->idx == NULL)
+	if (ppwr_seq == ppower_sequence + IMGSENSOR_HW_SENSOR_MAX_NUM ||
+	    ppwr_seq->idx == NULL)
 		return IMGSENSOR_RETURN_ERROR;
 
 	ppwr_info = ppwr_seq->pwr_info;
 
-	while (ppwr_info->pin != IMGSENSOR_HW_PIN_NONE &&
-		ppwr_info < ppwr_seq->pwr_info + IMGSENSOR_HW_POWER_INFO_MAX) {
+	while (ppwr_info < ppwr_seq->pwr_info + IMGSENSOR_HW_POWER_INFO_MAX &&
+		ppwr_info->pin != IMGSENSOR_HW_PIN_NONE) {
 
 		if (pwr_status == IMGSENSOR_HW_POWER_STATUS_ON &&
 		   ppwr_info->pin != IMGSENSOR_HW_PIN_UNDEF) {
@@ -165,6 +181,10 @@ enum IMGSENSOR_RETURN imgsensor_hw_power(
 	enum IMGSENSOR_HW_POWER_STATUS pwr_status)
 {
 	enum IMGSENSOR_SENSOR_IDX sensor_idx = psensor->inst.sensor_idx;
+#ifdef CONFIG_X652_COMPAT
+	if (!x652_camera_sensor_allowed(sensor_idx, curr_sensor_name))
+		return IMGSENSOR_RETURN_ERROR;
+#endif
 
 #if defined(CONFIG_IMGSENSOR_MAIN)  || \
 		defined(CONFIG_IMGSENSOR_SUB)   || \

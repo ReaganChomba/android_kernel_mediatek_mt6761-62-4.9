@@ -48,6 +48,9 @@
 #include <disp_drv_platform.h>
 #include <ddp_drv.h>
 #include <ddp_pwm.h>
+#ifdef CONFIG_X652_COMPAT
+#include "../../../lcm/x652_lcm_state.h"
+#endif
 
 #define PWM_DEFAULT_DIV_VALUE 0x0
 
@@ -566,6 +569,16 @@ int disp_pwm_set_backlight_cmdq(enum disp_pwm_id_t id,
 	int index;
 	int abs_diff;
 	int max_level_1024;
+
+#ifdef CONFIG_X652_COMPAT
+	/* The stock X652 sends deferred DCS Display On before raising PWM. */
+	if (level_1024 > 0 && READ_ONCE(x652_lcm_display_on_pending) == 1) {
+		struct disp_lcm_handle *lcm = primary_get_lcm();
+
+		if (lcm && lcm->drv && lcm->drv->display_on)
+			lcm->drv->display_on();
+	}
+#endif
 
 	if ((DISP_PWM_ALL & id) == 0) {
 		PWM_ERR("[ERROR] invalid id = 0x%x", id);

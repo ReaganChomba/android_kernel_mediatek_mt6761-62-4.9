@@ -644,8 +644,11 @@ static long EEPROM_drv_ioctl(struct file *file,
 					pcmdInf->client,
 					ptempbuf->u4Offset, pu1Params,
 					ptempbuf->u4Length);
-			} else
+			} else {
 				pr_debug("pcmdInf->writeCMDFunc == NULL\n");
+				if (IS_ENABLED(CONFIG_X652_COMPAT))
+					i4RetValue = -EOPNOTSUPP;
+			}
 		} else
 			pr_debug("pcmdInf == NULL\n");
 

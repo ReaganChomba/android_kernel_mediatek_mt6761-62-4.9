@@ -85,6 +85,36 @@ EXPORT_SYMBOL(pwrap_read);
 
 s32 pwrap_write(u32 adr, u32 wdata)
 {
+#if defined(CONFIG_X652_COMPAT) && defined(CONFIG_MTK_PMIC_CHIP_MT6357)
+	/* Stock X652 pwrap_write: 0xffffff8008589170. Keep this policy at
+	 * the common entry point; raw/no-check accesses retain their own ABI.
+	 */
+	if (((adr == 0x1508 || adr == 0x19d0) && !(wdata & 1)) ||
+	    (adr == 0x170e && (wdata & 0x80)))
+		return -1;
+
+	if (adr - 0x19d0 <= 18) {
+		u32 bit = 1U << (adr - 0x19d0);
+
+		if (bit & 0x1500) {
+			adr = 0x19d8;
+			wdata = 11;
+		} else if (bit & 0x54000) {
+			adr = 0x19de;
+			wdata = 10;
+		}
+	} else if (adr - 0x1510 <= 10) {
+		u32 bit = 1U << (adr - 0x1510);
+
+		if (bit & 0x15) {
+			adr = 0x1510;
+			wdata = 11;
+		} else if (bit & 0x540) {
+			adr = 0x1516;
+			wdata = 266;
+		}
+	}
+#endif
 /*
  *#if defined PWRAP_TRACE
  *tracepwrap(adr, wdata);

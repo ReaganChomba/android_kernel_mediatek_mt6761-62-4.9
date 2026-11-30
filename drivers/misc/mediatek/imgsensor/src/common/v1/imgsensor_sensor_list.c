@@ -23,6 +23,24 @@
  *     mediatek\custom\common\hal\imgsensor\src\sensorlist.cpp
  */
 struct IMGSENSOR_INIT_FUNC_LIST kdSensorList[MAX_NUM_OF_SUPPORT_SENSOR] = {
+#if defined(CONFIG_X652_COMPAT) && defined(OV2685_MIPI_RAW)
+	{ 0x2685, "ov2685_mipi_raw", OV2685_MIPI_RAW_SensorInit },
+#endif
+#if defined(CONFIG_X652_COMPAT) && defined(S5K3P9SX_MIPI_RAW)
+	{ 0x310a, "s5k3p9sx_mipi_raw", S5K3P9SX_MIPI_RAW_SensorInit },
+#endif
+#if defined(CONFIG_X652_COMPAT) && defined(S5KGD1_MIPI_RAW)
+	{ 0x0841, "s5kgd1_mipi_raw", S5KGD1_MIPI_RAW_SensorInit },
+#endif
+#if defined(CONFIG_X652_COMPAT) && defined(GC5035_MIPI_RAW)
+	{ 0x5035, "gc5035_mipi_raw", GC5035_MIPI_RAW_SensorInit },
+#endif
+#if defined(CONFIG_X652_COMPAT) && defined(GC6153_SERIAL_YUV)
+	{ 0x6153, "gc6153_serial_yuv", GC6153_SERIAL_YUV_SensorInit },
+#endif
+#if defined(CONFIG_X652_COMPAT) && defined(SP250A_MIPI_RAW)
+	{ 0x250a, "sp250a_mipi_raw", SP250A_MIPI_RAW_SensorInit },
+#endif
 	/*IMX*/
 #if defined(IMX499_MIPI_RAW)
 		{IMX499_SENSOR_ID,

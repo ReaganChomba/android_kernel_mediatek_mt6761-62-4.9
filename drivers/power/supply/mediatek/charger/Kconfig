@@ -1,3 +1,10 @@
+config MTK_JEITA_STANDARD_SUPPORT
+	bool "MediaTek software JEITA charging control"
+	depends on MTK_CHARGER
+	help
+	  Enable the existing charger framework's software JEITA policy by
+	  default. Board device-tree settings remain supported.
+
 config MTK_CHARGER
 	bool "MediaTek Charging Driver"
 	depends on MEDIATEK_SOLUTION

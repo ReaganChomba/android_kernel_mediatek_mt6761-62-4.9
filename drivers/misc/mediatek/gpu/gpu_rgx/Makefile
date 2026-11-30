@@ -15,6 +15,9 @@ MTK_GPU_VERSION = $(subst ",,$(CONFIG_MTK_GPU_VERSION))
 $(info *MTK_GPU_VERSION 2 = $(word 2,$(MTK_GPU_VERSION)))
 
 ifeq ($(word 2,$(MTK_GPU_VERSION)),doma)
+	# X652 stock retains the nominal m1.9 selector, but Image-elf,
+	# firmware and saved userspace identify DDK 1.10@5130912.
+	# Keep the actual release selection; do not infer it from word 3.
 	obj-y += m1.10ED5130912/
 else ifeq ($(word 2,$(MTK_GPU_VERSION)),lorne)
 	obj-y += m1.10ED5150755/

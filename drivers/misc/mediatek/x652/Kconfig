@@ -1,0 +1,57 @@
+# X652 stock configuration declarations absent from the MT6761 base tree.
+# These retain target metadata and hardware selections during olddefconfig.
+# Build selection is deliberately added only where target source is present.
+
+menu "X652 target configuration"
+
+config X652_COMPAT
+	bool "X652 recovered-driver compatibility integration"
+	depends on MACH_MT6765
+	select VIRTIO
+	help
+	  Select native framework adaptations for the X652 board. This retains
+	  the stock virtio core without enabling an unverified transport device.
+	  On MT6357 this also enables the recovered common PWrap write policy
+	  and the X652 suspend/deep-idle PMIC rail sequence.
+
+config MTK_CAM_MAX_NUMBER_OF_CAMERA
+	int "X652 camera slot count"
+
+config IMPROVE_CAMERA_PERFORMANCE
+	bool "X652 camera performance policy"
+
+config LOWPOWER_CAN_FALSH_WITH_CHARGER
+	bool "X652 flashlight low-power charging policy"
+
+config MTK_FLASHLIGHT_AW3644
+	bool "X652 AW3644 flashlight selection"
+
+config MTK_FLASHLIGHT_SCREEN
+	bool "X652 screen-flash selection"
+
+config ARK
+	bool "X652 ARK product feature"
+
+config HANG_DETECT_ENHANCEMENT
+	bool "X652 hang-detect enhancement"
+
+config SWITCH
+	bool "X652 Android switch compatibility"
+
+config SUNWAVE_TEE_FINGERPRINT
+	bool "Sunwave SPI fingerprint with Microtrust TEE"
+	depends on MTK_FINGERPRINT_SUPPORT && SPI_MT65XX && FB
+	depends on MICROTRUST_TEE_SUPPORT
+	help
+	  Build the native X652 Sunwave SPI control driver, sf-keys input device
+	  and sunwave_fp misc interface. Secure transactions use Microtrust's
+	  separate teei_fp relay and the original external secure-world image.
+
+config CHIPONE_FINGERPRINT
+	bool "Chipone fingerprint alternative (unproven on X652)"
+	depends on MTK_FINGERPRINT_SUPPORT && SPI
+	help
+	  Preserved from stock configuration only.  No X652 Chipone hardware or
+	  driver evidence exists, so it has no build selection.
+
+endmenu
