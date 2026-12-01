@@ -1591,6 +1591,9 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 {
 	struct device_node *np = dev->of_node;
 	u32 val;
+#ifdef CONFIG_X652_COMPAT
+	int ret;
+#endif
 
 	chr_err("%s: starts\n", __func__);
 
@@ -1616,6 +1619,18 @@ static int mtk_charger_parse_dt(struct charger_manager *info,
 	}
 #endif
 
+#ifdef CONFIG_X652_COMPAT
+	if (strcmp(info->algorithm_name, "LinearCharging") == 0) {
+		ret = mtk_linear_charging_init(info);
+		if (ret)
+			return ret;
+	}
+	if (!info->do_algorithm) {
+		dev_err(dev, "unsupported X652 charging algorithm: %s\n",
+			info->algorithm_name);
+		return -EINVAL;
+	}
+#endif
 	info->disable_charger = of_property_read_bool(np, "disable_charger");
 	info->enable_sw_safety_timer =
 			of_property_read_bool(np, "enable_sw_safety_timer");
@@ -2635,11 +2650,19 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	if (!info)
 		return -ENOMEM;
 
+#ifndef CONFIG_X652_COMPAT
 	pinfo = info;
+#endif
 
 	platform_set_drvdata(pdev, info);
 	info->pdev = pdev;
-	mtk_charger_parse_dt(info, &pdev->dev);
+	ret = mtk_charger_parse_dt(info, &pdev->dev);
+	if (ret) {
+		if (pinfo == info)
+			pinfo = NULL;
+		platform_set_drvdata(pdev, NULL);
+		return ret;
+	}
 
 	mutex_init(&info->charger_lock);
 	mutex_init(&info->charger_pd_lock);
@@ -2707,6 +2730,10 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	charger_dev_enable_safety_timer(info->chg1_dev, false);
 #endif
 
+#ifdef CONFIG_X652_COMPAT
+	/* Publish only after successful initialization, never a deferred manager. */
+	pinfo = info;
+#endif
 	mutex_lock(&consumer_mutex);
 	list_for_each(pos, phead) {
 		ptr = container_of(pos, struct charger_consumer, list);

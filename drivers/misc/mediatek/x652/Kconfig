@@ -12,7 +12,9 @@ config X652_COMPAT
 	  Select native framework adaptations for the X652 board. This retains
 	  the stock virtio core without enabling an unverified transport device.
 	  On MT6357 this also enables the recovered common PWrap write policy
-	  and the X652 suspend/deep-idle PMIC rail sequence.
+	  and the X652 suspend/deep-idle PMIC rail sequence. The charger framework
+	  also builds the reconstructed X652 LinearCharging provider selected by
+	  the board device tree, including its normal dual-linear charging path.
 
 config MTK_CAM_MAX_NUMBER_OF_CAMERA
 	int "X652 camera slot count"

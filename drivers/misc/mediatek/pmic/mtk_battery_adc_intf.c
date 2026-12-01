@@ -155,6 +155,25 @@ int pmic_get_charging_current(void)
 #endif
 }
 
+#ifdef CONFIG_X652_COMPAT
+/* Stock 0xffffff800862066c: average voltages before subtracting/dividing. */
+int pmic_get_avg_charging_current(void)
+{
+	int batsns_sum = 0, isense_sum = 0;
+	int i;
+
+	if (!is_isense_supported() || is_power_path_supported())
+		return 0;
+	for (i = 0; i < 10; i++) {
+		isense_sum += pmic_get_auxadc_value(AUXADC_LIST_ISENSE);
+		batsns_sum += pmic_get_auxadc_value(AUXADC_LIST_BATADC);
+		msleep(5);
+	}
+	return (isense_sum / 10 - batsns_sum / 10) * 1000 /
+		charger_get_rsense();
+}
+#endif
+
 bool __attribute__ ((weak))
 	mtk_bif_is_hw_exist(void)
 {
