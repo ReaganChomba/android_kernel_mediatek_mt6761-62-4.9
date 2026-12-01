@@ -66,3 +66,24 @@ A target build and subsequent controlled boot must establish registration,
 sustained current/voltage/capacity behavior, watchdog/IRQ activity, cable and
 thermal transitions, termination/recharge and asynchronous dual behavior.
 Compilation alone is not hardware acceptance. No device is flashed by CI.
+
+## Probe ownership regression
+
+The first candidate delayed global manager publication but the existing TCPC
+setup still used `pinfo->tcpc` before that assignment. With X652_COMPAT enabled,
+this is an unconditional null-pointer access in probe, even without a TCPC.
+TCPC discovery and notifier registration now use the initialized local `info`
+throughout setup. The global manager remains unpublished on deferred/failed
+initialization. Earlier state/helper tests did not exercise this probe block.
+
+`python3 scripts/x652/check_charger_probe.py` checks the actual probe for early
+global dereferences and compiles/runs the extracted block with an absent/present
+TCPC and registration errors. It is a host ownership test, not a native ABI test.
+
+The previous boot's `console-ramoops`, read through root ADB while stock Android
+was running, confirms this fault at 1.450422 seconds: virtual address `0x870`,
+`mtk_charger_probe+0x18fc/0x1b30`. The saved instruction is
+`str xzr, [x9, #0x870]` (word `0xf904393f`) and saved `x9` is zero. The target
+had already logged `X652 LinearCharging registered, primary=mt6357` before
+faulting. This confirms an early probe regression; it does not establish that
+the corrected image boots or charges. Persistent logs remain outside source.

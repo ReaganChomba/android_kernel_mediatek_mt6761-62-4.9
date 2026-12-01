@@ -2702,10 +2702,10 @@ static int mtk_charger_probe(struct platform_device *pdev)
 	if (ret)
 		chr_err("Error creating sysfs interface\n");
 
-	pinfo->tcpc = tcpc_dev_get_by_name("type_c_port0");
-	if (pinfo->tcpc != NULL) {
-		pinfo->pd_nb.notifier_call = pd_tcp_notifier_call;
-		ret = register_tcp_dev_notifier(pinfo->tcpc, &pinfo->pd_nb,
+	info->tcpc = tcpc_dev_get_by_name("type_c_port0");
+	if (info->tcpc != NULL) {
+		info->pd_nb.notifier_call = pd_tcp_notifier_call;
+		ret = register_tcp_dev_notifier(info->tcpc, &info->pd_nb,
 						TCP_NOTIFY_TYPE_USB);
 	} else {
 		chr_err("get PD dev fail\n");
