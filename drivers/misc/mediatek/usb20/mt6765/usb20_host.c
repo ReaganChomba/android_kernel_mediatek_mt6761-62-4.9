@@ -182,6 +182,7 @@ static void _set_vbus(int is_on)
 	}
 }
 
+#if defined(CONFIG_MTK_USB_TYPEC) && defined(CONFIG_TCPC_CLASS)
 static void do_vbus_work(struct work_struct *data)
 {
 	struct mt_usb_work *work =
@@ -229,6 +230,7 @@ static void mt_usb_vbus_off(int delay)
 	DBG(0, "vbus_off\n");
 	issue_vbus_work(VBUS_OPS_OFF, delay);
 }
+#endif
 
 void mt_usb_set_vbus(struct musb *musb, int is_on)
 {

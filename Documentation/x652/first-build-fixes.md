@@ -26,6 +26,13 @@ subtree. `x652_lcm_state.c` now includes `linux/compiler.h` before `linux/export
 so that modversion exports have the native `__visible`/`__used` definitions.
 The three shared scalar definitions and their GPL exports are unchanged.
 
+Run46584554113 compiled and linked the LCM, MT6357 and Microtrust subtrees. It
+stopped on unused USB VBUS helper functions with X652's Type-C options disabled.
+The deferred VBUS worker, scheduler and on/off wrappers in `usb20_host.c` are now
+defined only with both `CONFIG_MTK_USB_TYPEC` and `CONFIG_TCPC_CLASS`, matching
+their sole caller `otg_tcp_notifier_call`. The native `_set_vbus` and IDDIG/OTG
+paths remain defined. No Type-C hardware option or warning suppression is added.
+
 ## GPU native interface adaptation
 
 The actual selected Services framework has:
