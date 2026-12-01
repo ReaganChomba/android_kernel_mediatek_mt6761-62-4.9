@@ -33,6 +33,23 @@ defined only with both `CONFIG_MTK_USB_TYPEC` and `CONFIG_TCPC_CLASS`, matching
 their sole caller `otg_tcp_notifier_call`. The native `_set_vbus` and IDDIG/OTG
 paths remain defined. No Type-C hardware option or warning suppression is added.
 
+Run46585764800 passed USB compilation and reached the final `vmlinux` link.
+All six selected `SensorInit` definitions were absent from the link because
+the X652 project Makefile depended on `project_drv`, a parent-local variable
+that is not exported to recursive Kbuild. The project now derives its own
+sensor subdirectories from `CONFIG_CUSTOM_KERNEL_IMGSENSOR`, restricted to
+drivers with a Makefile in this project. This retains configured sensor order
+and both MAIN2 alternatives without compiling arbitrary unselected drivers or
+duplicating common/platform fallback drivers. The implementations/registry
+entries are preserved; no replacement SensorInit stub is introduced.
+
+`python3 scripts/x652/check_camera_kbuild.py` exercises the actual project
+Makefile with GNU make in a fresh process. It verifies all six directories,
+configured order, independence from parent-local variables, subset selection,
+common/platform fallback boundaries and each selected implementation's local
+object/registration definition. These checks passed; they are not a substitute
+for compiling the newly reached sensor wrappers and linking `vmlinux`.
+
 ## GPU native interface adaptation
 
 The actual selected Services framework has:
