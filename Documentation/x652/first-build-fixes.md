@@ -1,0 +1,78 @@
+# Fixes from the first X652 CI compilation
+
+The 2026-12-01 run `46578650383`, attempt 2, built kernel commit
+`9dd0cb054ded77c65d3bc8dad6dedf8025632242`. Its environment, toolchain, firmware
+and assigned-defconfig audits passed. Compilation stopped in GC5035 OTP code.
+These changes correct that native header dependency and the GPU pointer/API
+mismatch independently identified in the same compiler log.
+
+## GC5035 OTP
+
+`gc5035_otp_native.c` now includes `linux/bug.h`, the selected Linux 4.9 provider
+of `BUILD_BUG_ON_ZERO`. This preserves `ARRAY_SIZE` and its native array-type
+checking rather than replacing it or disabling compiler errors. The source body,
+register values, OTP checksums, gains, delays and reconstructed state are intact.
+The original reconstruction capsules are unchanged.
+
+## GPU native interface adaptation
+
+The actual selected Services framework has:
+
+- `PVRSRV_DATA.psDeviceNodeList` as a list head (`pvrsrv.h`).
+- `PVRSRV_DEVICE_NODE.psNext` as the next node (`device.h`).
+- `PVRSRVDeviceCreate` inserting nodes with
+  `List_PVRSRV_DEVICE_NODE_InsertTail` (`services/server/common/pvrsrv.c`).
+- Device-node pointer arguments for clock-speed, power-state and power-lock
+  operations (`services/server/include/power.h` and `common/power.c`).
+
+The platform helper previously indexed the list head as an array and retained a
+cached integer index for legacy DVFS operations. It now traverses the actual
+native list, still selecting the first configured node, and returns a borrowed
+node pointer. It tolerates absent Services and an empty/unconfigured list.
+No ownership transfer, raw target stride or pointer cast is introduced.
+
+`MTKDoGpuDVFS` passes that node to the pre/post frequency callbacks, power-state
+query and timing writeback. The optional `MTK_CAL_POWER_INDEX` branch likewise
+uses a node for its query and every power-lock/unlock path, and returns without
+using the state if its query fails. This optional branch is not enabled by the
+selected generated DDK configuration; its target compilation is a separate gate.
+
+Frequency limits, OPP selection, `PVRSRV_ERROR_RETRY` behavior, callback ordering,
+clock/voltage policy and the hardware APM register write sequence are preserved.
+Existing initialization/teardown serialization still owns node lifetime; this
+change does not establish full Services removal/concurrency correctness.
+
+The historical config text remains `rgx doma m1.9ED4940716`; the selected
+`m1.10ED5130912` implementation is retained in accordance with the saved stock
+binary, firmware and runtime release evidence. No DDK version is relabeled.
+
+## GPU diagnostics
+
+Ten APM debug messages now use `%p` for their pointer arguments instead of `%x`.
+Four already-formatted debug buffers are emitted through a literal `%s` format,
+preventing their contents from becoming another format string. Three separate
+no-argument trace-template formatting calls are deliberately left for semantic
+review: replacing their format interpretation with a string copy could change
+handling of escaped percent characters.
+
+Unrelated scheduler/per-CPU header diagnostics and unused legacy GPU branches
+are not suppressed. Compiler error/warning settings are unchanged.
+
+## Validation
+
+Local host checks compiled and executed the actual updated lookup and legacy
+DVFS helper bodies using mock providers. They exercise noncontiguous list nodes,
+absent Services/empty lists, first configured-node selection, powered/off paths,
+retry/failure behavior and frequency limits. The mock records assert that each
+provider receives the expected node and that callback ordering is preserved.
+These are behavioral fixtures, not native structure-layout or hardware tests.
+
+Source comparisons verify that the OTP change consists solely of its include,
+that the APM register-write sequence is unchanged, and that no cached-index,
+array-walk or parameterless power-lock call remains in this platform file.
+`git diff --check` passed. Local AArch64 compilation was unavailable because WSL
+failed to start with `Wsl/Service/CreateInstance/CreateVm/HCS/ERROR_NOT_SUPPORTED`.
+GitHub Actions target compilation is required before declaring the build fixed.
+
+Boot, GPU firmware/userspace compatibility, peripheral acceptance and rebuilding
+external vendor modules remain separate requirements after a complete build.

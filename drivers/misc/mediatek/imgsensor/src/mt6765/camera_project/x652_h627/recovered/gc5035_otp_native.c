@@ -5,6 +5,7 @@
  * The Blackview pinned GC5035 reference corroborates the algorithm; target
  * storage, addresses, checksums, gains and bus operations govern this code.
  */
+#include <linux/bug.h>
 #include <linux/kernel.h>
 #include <linux/types.h>
 #include <linux/delay.h>
