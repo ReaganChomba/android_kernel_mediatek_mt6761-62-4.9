@@ -73,7 +73,7 @@ jobs:
           cat > /etc/apt/sources.list <<'SOURCES'
           deb http://azure.archive.ubuntu.com/ubuntu jammy main universe
           deb http://azure.archive.ubuntu.com/ubuntu jammy-updates main universe
-          deb http://security.ubuntu.com/ubuntu jammy-security main universe
+          deb http://azure.archive.ubuntu.com/ubuntu jammy-security main universe
           SOURCES
           # Use Ubuntu's Azure mirror on the hosted runner; fail on incomplete indexes.
           apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
