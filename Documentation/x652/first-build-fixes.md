@@ -14,6 +14,13 @@ checking rather than replacing it or disabling compiler errors. The source body,
 register values, OTP checksums, gains, delays and reconstructed state are intact.
 The original reconstruction capsules are unchanged.
 
+The follow-up target run46581896203 compiled and linked the recovered OTP
+subtree, then exposed another missing native header in `native_feature.c`.
+That translation unit now includes `linux/ratelimit.h`, the provider of
+`DEFINE_RATELIMIT_STATE` and `__ratelimit` used by `pr_warn_ratelimited`.
+The diagnostic remains rate limited and unknown sensor features still return
+`ERROR_SENSOR_FEATURE_NOT_IMPLEMENT`; no feature is falsely reported supported.
+
 ## GPU native interface adaptation
 
 The actual selected Services framework has:
@@ -73,6 +80,11 @@ array-walk or parameterless power-lock call remains in this platform file.
 `git diff --check` passed. Local AArch64 compilation was unavailable because WSL
 failed to start with `Wsl/Service/CreateInstance/CreateVm/HCS/ERROR_NOT_SUPPORTED`.
 GitHub Actions target compilation is required before declaring the build fixed.
+
+Run46581896203 compiled both GPU objects without the four index/pointer, ten
+pointer-format or four preformatted-buffer diagnostics. Its remaining 1041
+warnings include the documented three trace-template and repeated header
+diagnostics. The subsequent ratelimit include still needs a follow-up build.
 
 Boot, GPU firmware/userspace compatibility, peripheral acceptance and rebuilding
 external vendor modules remain separate requirements after a complete build.

@@ -3,6 +3,7 @@
  * Unreconstructed features fail explicitly, rather than simulating success.
  */
 #include <linux/kernel.h>
+#include <linux/ratelimit.h>
 #include <linux/string.h>
 #include "native_camera.h"
 #include "recovered/samsung_timing.h"
