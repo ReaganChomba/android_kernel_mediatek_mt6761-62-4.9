@@ -21,6 +21,11 @@ That translation unit now includes `linux/ratelimit.h`, the provider of
 The diagnostic remains rate limited and unknown sensor features still return
 `ERROR_SENSOR_FEATURE_NOT_IMPLEMENT`; no feature is falsely reported supported.
 
+Run46582882741 passed the camera dispatcher and progressed to the display
+subtree. `x652_lcm_state.c` now includes `linux/compiler.h` before `linux/export.h`
+so that modversion exports have the native `__visible`/`__used` definitions.
+The three shared scalar definitions and their GPL exports are unchanged.
+
 ## GPU native interface adaptation
 
 The actual selected Services framework has:

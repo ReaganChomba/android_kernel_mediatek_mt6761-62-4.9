@@ -1,3 +1,4 @@
+#include <linux/compiler.h>
 #include <linux/export.h>
 #include "x652_lcm_state.h"
 
