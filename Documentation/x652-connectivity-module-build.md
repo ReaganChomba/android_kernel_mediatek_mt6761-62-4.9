@@ -181,3 +181,10 @@ kernel defconfig and existing native WLAN framework are unchanged.
 This does not prove that the stock driver lacks every possible vendor WPA3
 mechanism or certify stock feature equivalence. Such equivalence remains an
 explicit deployment blocker; compile-only candidates do not restore that feature.
+
+Run46895962813 then linked WMT, Wi-Fi adaptor, Bluetooth, GPS and FM. WLAN's
+remaining failure was a reference Makefile path: GL_PROC_OBJ used immediate
+expansion before OS_DIR was assigned and requested nonexistent root gl_proc.o.
+Deferred expansion preserves the intended os/linux/gl_proc.o and its proc
+interface; the component is not dropped from the module to obtain a successful
+build. No new C compiler or native kernel errors were reported in that run.

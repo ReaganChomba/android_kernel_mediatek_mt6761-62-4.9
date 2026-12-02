@@ -102,6 +102,11 @@ external_auth = 'cfg80211_external_auth_request' in cfg80211
 if not external_auth:
     replace_once(source/'wlan/core/gen4m/include/config.h',
                  '#define CFG_SUPPORT_WPA3\t1', '#define CFG_SUPPORT_WPA3\t0')
+# OS_DIR is assigned later in this Makefile. Immediate expansion discarded
+# os/linux/ and asked Kbuild for a nonexistent root gl_proc.o. Keep proc support.
+replace_once(source/'wlan/core/gen4m/Makefile',
+             'GL_PROC_OBJ := $(OS_DIR)gl_proc.o',
+             'GL_PROC_OBJ = $(OS_DIR)gl_proc.o')
 gps = source/'gps/Makefile'
 text = gps.read_text()
 old = 'GPS_SRC_FOLDER := $(srctree)/drivers/misc/mediatek/connectivity/gps'
@@ -128,7 +133,8 @@ metadata.write_text(json.dumps({
                                'Zero-initialize native CMB callbacks and assert boundary offsets',
                                'Mark disabled reference logging/helper variables as maybe unused',
                                'Preserve stock EL1 coexistence destination; no newer GMMGR route',
-                               'Supply actual WMT core include directory to external consumers'],
+                               'Supply actual WMT core include directory to external consumers',
+                               'Defer WLAN proc object path until OS_DIR is assigned'],
     'reference_wpa3_external_auth_enabled': external_auth,
     'feature_limitations': [] if external_auth else [
         'Newer reference external-auth WPA3 path unavailable in selected cfg80211; '
