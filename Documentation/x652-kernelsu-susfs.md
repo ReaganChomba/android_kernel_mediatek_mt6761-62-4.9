@@ -47,6 +47,9 @@ Applying its reverse again would duplicate old compatibility paths.
 - `get_cred_rcu` and `path_umount` are explicit source changes. The latter keeps
   the native syscall's flags, namespace/mount locks, capabilities and reference
   consumption, including mntput_no_expire. No Makefile edits C files at build time.
+- Generated SELinux class headers use the native genheaders tool and classmap
+  in KernelSU's object directory, with explicit object dependencies. Standalone
+  and parallel builds do not rely on the SELinux directory winning a race.
 - The two failed KernelSU rename hunks and SELinux SID helpers were adapted
   without replacing its existing root-profile handling or older SELinux API.
 - Version 11872 is pinned from the official release instead of deriving a wrong

@@ -16,6 +16,17 @@ ccflags-y += -I$(objtree)/security/selinux -include $(srctree)/include/uapi/asm-
 
 obj-$(CONFIG_KSU) += kernelsu.o
 
+# Generate from this kernel's classmap; do not race the SELinux directory build.
+ccflags-y += -I$(obj)/selinux
+$(addprefix $(obj)/,$(kernelsu-objs)): $(obj)/selinux/flask.h
+quiet_cmd_ksu_flask = GEN     $(obj)/selinux/flask.h
+      cmd_ksu_flask = scripts/selinux/genheaders/genheaders $(obj)/selinux/flask.h $(obj)/selinux/av_permissions.h
+targets += selinux/flask.h selinux/av_permissions.h
+$(obj)/selinux/flask.h: $(srctree)/security/selinux/include/classmap.h FORCE
+	@mkdir -p $(obj)/selinux
+	$(call if_changed,ksu_flask)
+
+
 # Pinned official v0.9.5 release (11872), vendored without a nested Git repo.
 KSU_VERSION := 11872
 ccflags-y += -DKSU_VERSION=$(KSU_VERSION)
