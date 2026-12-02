@@ -28,9 +28,49 @@ test "$(git -C "$checkout" rev-parse HEAD)" = "$revision"
 export CONNECTIVITY_REFERENCE="$checkout/drivers/misc/mediatek/connectivity"
 export CONNECTIVITY_CANDIDATE="$candidate"
 python3 - <<'PY'
-import json, os, pathlib
+import json, os, pathlib, shutil
 source = pathlib.Path(os.environ['CONNECTIVITY_REFERENCE'])
-# Path/build linkage changes only; no register, callback or transport replacement.
+kernel = pathlib.Path(os.environ['KERNEL_SRC'])
+
+def replace_once(path, old, new):
+    text = path.read_text()
+    assert text.count(old) == 1, (str(path), old)
+    path.write_text(text.replace(old, new))
+
+# Use declarations belonging to the actual built-in providers. The reference
+# headers describe a newer kernel and a three-pointer WMT bridge, while both
+# selected native code and stock X652 WMT use two pointers. See the evidence
+# offsets in Documentation/x652-connectivity-module-build.md.
+for header in ('connectivity_build_in_adapter.h', 'wmt_build_in_adapter.h'):
+    shutil.copyfile(kernel/'drivers/misc/mediatek/connectivity/common'/header,
+                    source/'common'/header)
+stub = source/'common/common_detect/mtk_wcn_stub_alps.c'
+for old in ('static wmt_trigger_assert_cb cmb_stub_trigger_assert_cb;\n',
+            'static int _mtk_wcn_cmb_stub_trigger_assert(void);\n',
+            '\tcmb_stub_trigger_assert_cb = p_stub_cb->trigger_assert_cb;\n',
+            '\tpbridge.trigger_assert_cb = _mtk_wcn_cmb_stub_trigger_assert;\n'):
+    replace_once(stub, old, '')
+text = stub.read_text()
+start = text.index('#ifdef MTK_WCN_REMOVE_KERNEL_MODULE\nint mtk_wcn_cmb_stub_trigger_assert(void)')
+end = text.index('\n#ifndef MTK_WCN_REMOVE_KERNEL_MODULE', start)
+stub.write_text(text[:start] + text[end:])
+replace_once(stub, '\tstruct wmt_platform_bridge pbridge;', '''\tstruct wmt_platform_bridge pbridge;
+
+\tBUILD_BUG_ON(sizeof(struct _CMB_STUB_CB_) != 64);
+\tBUILD_BUG_ON(offsetof(struct _CMB_STUB_CB_, deep_idle_ctrl_cb) != 32);
+\tBUILD_BUG_ON(offsetof(struct _CMB_STUB_CB_, clock_fail_dump_cb) != 56);
+\tBUILD_BUG_ON(sizeof(struct wmt_platform_bridge) != 16);
+\tBUILD_BUG_ON(offsetof(struct wmt_platform_bridge, clock_fail_dump_cb) != 8);''')
+platform = source/'common/common_main/platform/wmt_plat_alps.c'
+replace_once(platform, '\tstub_cb.trigger_assert_cb = wmt_plat_assert_ctrl;\n', '')
+replace_once(platform, '\tstruct _CMB_STUB_CB_ stub_cb;',
+             '\tstruct _CMB_STUB_CB_ stub_cb = { 0 };')
+# Retain the newer reference helper without exporting an unverified target ABI.
+replace_once(platform, 'static INT32 wmt_plat_assert_ctrl(VOID)',
+             'static INT32 __maybe_unused wmt_plat_assert_ctrl(VOID)')
+replace_once(source/'common/common_main/linux/stp_uart.c',
+             'static INT32 gDbgLevel = UART_LOG_INFO;',
+             'static INT32 __maybe_unused gDbgLevel = UART_LOG_INFO;')
 gps = source/'gps/Makefile'
 text = gps.read_text()
 old = 'GPS_SRC_FOLDER := $(srctree)/drivers/misc/mediatek/connectivity/gps'
@@ -51,7 +91,11 @@ metadata.write_text(json.dumps({
                           'Target mapped-resource object 88 bytes versus reference 112 bytes',
                           'Target hardware callback/lifecycle/firmware reconciliation remains required'],
     'build_only_adaptations': ['GPS uses external-module source directory',
-                               'FM builds a standalone module as required by stock loader'],
+                               'FM builds a standalone module as required by stock loader',
+                               'Use actual native connectivity provider declarations',
+                               'Restore stock two-pointer WMT bridge and native 64-byte CMB layout',
+                               'Zero-initialize native CMB callbacks and assert boundary offsets',
+                               'Mark disabled reference logging/helper variables as maybe unused'],
     'fpsgo_rebuilt': False}, indent=2)+'\n')
 PY
 git -C "$checkout" diff > "$CI_ROOT/metadata/connectivity-reference-adaptations.patch"

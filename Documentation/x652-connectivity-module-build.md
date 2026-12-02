@@ -87,3 +87,46 @@ compatibility remains necessary to restore that optional performance algorithm.
 
 No module has been installed, force-loaded or hot-patched by this work. The
 boot-tested branch and working boot backup remain the fallback.
+
+## First reference build: verified native callback boundary
+
+Run 46831626349 passed the kernel, DT and in-tree module checks, then failed
+the separate reference WMT compilation. The newer reference header included
+linux/sched/clock.h and mtk-clkbuf-bridge.h, which do not describe this selected
+4.9 provider. Consumers now use the actual native connectivity adapter header,
+without adding artificial headers or replacing the built-in implementations.
+
+Stock wmt_drv.ko SHA256 is
+2387c0a067ddab0e065385598cd39a3bebd164d78f424681cbeca6bace208996.
+REA inspect_kernel_module evidence
+ev_802bf0d21b73eb6ba397a5f581b0029a36ec737b65c2cbe70219b633bd0f27ac
+establishes its ELF/module facts. REA's configured Windows objdump cannot
+disassemble AArch64; the existing Android binutils 2.27 objdump under WSL was
+used as the disassembly fallback, with relocations retained locally. No IDA
+database was opened, replaced or closed by this inspection.
+
+In the stock module's .text (section-relative addresses):
+
+* mtk_wcn_cmb_stub_reg at 0x1bbc checks size 0x40 at 0x1bf0.
+* It reads aif/function/thermal at offsets 8/16/24, deep-idle at 32
+  (0x1c7c), reset at 40 (0x1c94), and clock-failure at 56 (0x1cbc).
+* At 0x1cc0 and 0x1ce8 it writes just two bridge callbacks, to stack offsets
+  8 and 16. It passes sp+8 to wmt_export_platform_bridge_register at 0x1cec.
+  Relocations identify callbacks at .text+0x1d74 and .text+0x1dd8.
+* wmt_plat_init at 0x5c3c sets the same 64-byte registration size at 0x5d04
+  through 0x5d10. The native CMB header's optional AUTOK slot explains the
+  otherwise unused offset 48; it is not a trigger-assert callback.
+
+This agrees with the selected native CMB header and two-pointer bridge
+implementation. The reference three-pointer bridge and trigger_assert_cb
+registration would shift the clock-failure pointer across the kernel boundary.
+The isolated reference build now restores the native declarations and removes
+that newer bridge-only route from its producer and consumer together. Internal
+WMT assertion handling remains present. CMB storage is initialized and compile
+time assertions check its size, deep-idle/clock offsets, and the bridge size
+and clock offset. This does not establish the rest of the reference hardware
+implementation as X652-compatible.
+
+The reference UART logging macros expand to no-ops, leaving gDbgLevel unused.
+It is marked __maybe_unused, as is the retained newer assertion helper after
+removing its unsupported bridge route. Interface errors remain fatal.
