@@ -161,3 +161,23 @@ Four MT6765 dump temporaries and two SDIO diagnostic timestamp temporaries are
 annotated __maybe_unused because the reference log macros discard their uses.
 The volatile register reads remain in place; no diagnostic read side effects,
 hardware constants or transfer behavior are removed to obtain compilation.
+
+## Third reference build: WLAN feature and GPS header boundaries
+
+Run46892601505 passed the native kernel/DT gates and advanced through WMT,
+Wi-Fi adaptor, Bluetooth and FM module linking. GPS needs the actual reference
+common_main/core/include directory for wmt_core.h; that directory is added to
+the external-consumer search paths without copying a guessed header.
+
+The newer WLAN reference unconditionally enables CFG_SUPPORT_WPA3 and its
+cfg80211 external-auth callback. The selected native cfg80211 has neither
+that callback/parameter structure nor cfg80211_external_auth_request, and the
+stock kallsyms has no named external-auth provider. No new framework members,
+placeholder types or request stubs are invented. In this quarantined reference
+assessment only, that newer feature is disabled when the actual provider header
+lacks its request API, and the decision is recorded in build metadata. The
+kernel defconfig and existing native WLAN framework are unchanged.
+
+This does not prove that the stock driver lacks every possible vendor WPA3
+mechanism or certify stock feature equivalence. Such equivalence remains an
+explicit deployment blocker; compile-only candidates do not restore that feature.

@@ -93,6 +93,15 @@ replace_once(idc, '''\t\t\t\t\tif (gWmtIdcInfo.iit.msg_id == IPC_MSG_ID_MD_CONSY
 \t\t\t\t\t\tgWmtIdcInfo.iit.dest_mod_id = MD_MOD_EL1;''',
 '''\t\t\t\t\t/* X652 keeps the MD_MOD_EL1 destination set at init.
 \t\t\t\t\t * Stock .text+0x54430 has no per-message destination rewrite. */''')
+# The newer reference enables Linux external-auth WPA3 unconditionally. This
+# selected native provider has neither its callback nor request API. Do not
+# invent the missing cfg80211 ABI, or claim this reference-only mode preserves
+# any separate stock/vendor WPA3 implementation.
+cfg80211 = (kernel/'include/net/cfg80211.h').read_text()
+external_auth = 'cfg80211_external_auth_request' in cfg80211
+if not external_auth:
+    replace_once(source/'wlan/core/gen4m/include/config.h',
+                 '#define CFG_SUPPORT_WPA3\t1', '#define CFG_SUPPORT_WPA3\t0')
 gps = source/'gps/Makefile'
 text = gps.read_text()
 old = 'GPS_SRC_FOLDER := $(srctree)/drivers/misc/mediatek/connectivity/gps'
@@ -118,13 +127,19 @@ metadata.write_text(json.dumps({
                                'Restore stock two-pointer WMT bridge and native 64-byte CMB layout',
                                'Zero-initialize native CMB callbacks and assert boundary offsets',
                                'Mark disabled reference logging/helper variables as maybe unused',
-                               'Preserve stock EL1 coexistence destination; no newer GMMGR route'],
+                               'Preserve stock EL1 coexistence destination; no newer GMMGR route',
+                               'Supply actual WMT core include directory to external consumers'],
+    'reference_wpa3_external_auth_enabled': external_auth,
+    'feature_limitations': [] if external_auth else [
+        'Newer reference external-auth WPA3 path unavailable in selected cfg80211; '
+        'stock/vendor WPA3 equivalence is not established by this build'],
     'fpsgo_rebuilt': False}, indent=2)+'\n')
 PY
 git -C "$checkout" diff > "$CI_ROOT/metadata/connectivity-reference-adaptations.patch"
 common="$CONNECTIVITY_REFERENCE/common"
 includes="-I$common/common_main/include -I$common/common_main/linux/include -I$common/debug_utility"
 includes+=" -I$common/common_main/platform/include -I$common/common_detect"
+includes+=" -I$common/common_main/core/include"
 includes+=" -I$common/common_detect/drv_init/inc"
 symbols=()
 status=0
