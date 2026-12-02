@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Compile/ABI assessment only. These reference modules are NOT a deployment set.
+set -euo pipefail
+: "${CI_ROOT:?}" "${KERNEL_SRC:?}" "${KERNEL_OUT:?}" "${BUILD_JOBS:?}"
+revision=9c94c431cb4bc0b184ab525bc1619c4b35b9782e
+repository=https://github.com/danya2271/kuroneko_r_mt6765.git
+checkout="$CI_ROOT/connectivity-reference"
+candidate="$CI_ROOT/connectivity-reference-build-only"
+mkdir -p "$candidate" "$CI_ROOT/logs" "$CI_ROOT/metadata"
+cat > "$candidate/NOT-FOR-DEPLOYMENT.txt" <<'NOTICE'
+Pinned reference source compilation and kernel ABI assessment only.
+X652 hardware callbacks, DT resource ownership, firmware and userspace contracts
+must be reconciled before these modules may be considered for installation.
+In particular target CONSYS ops=344 bytes versus reference=512 bytes.
+No vendor partition, init script, firmware or live device has been changed.
+The proprietary stock fpsgo.ko implementation is NOT rebuilt by this job.
+NOTICE
+test -s "$KERNEL_OUT/Module.symvers"
+test -s "$KERNEL_OUT/.config"
+test ! -e "$checkout"
+git init "$checkout"
+git -C "$checkout" remote add origin "$repository"
+git -C "$checkout" fetch --depth=1 --filter=blob:none origin "$revision"
+git -C "$checkout" sparse-checkout init --cone
+git -C "$checkout" sparse-checkout set drivers/misc/mediatek/connectivity
+git -C "$checkout" checkout --detach "$revision"
+test "$(git -C "$checkout" rev-parse HEAD)" = "$revision"
+export CONNECTIVITY_REFERENCE="$checkout/drivers/misc/mediatek/connectivity"
+export CONNECTIVITY_CANDIDATE="$candidate"
+python3 - <<'PY'
+import json, os, pathlib
+source = pathlib.Path(os.environ['CONNECTIVITY_REFERENCE'])
+# Path/build linkage changes only; no register, callback or transport replacement.
+gps = source/'gps/Makefile'
+text = gps.read_text()
+old = 'GPS_SRC_FOLDER := $(srctree)/drivers/misc/mediatek/connectivity/gps'
+assert text.count(old) == 1
+gps.write_text(text.replace(old, 'GPS_SRC_FOLDER := $(src)'))
+fm = source/'fmradio/Makefile'
+text = fm.read_text()
+old = 'obj-y += $(MODULE_NAME).o'
+assert text.count(old) == 1
+fm.write_text(text.replace(old, 'obj-m += $(MODULE_NAME).o'))
+metadata = pathlib.Path(os.environ['CI_ROOT'])/'metadata/connectivity-reference.json'
+metadata.write_text(json.dumps({
+    'repository': 'https://github.com/danya2271/kuroneko_r_mt6765',
+    'commit': '9c94c431cb4bc0b184ab525bc1619c4b35b9782e',
+    'scope': 'Reference compilation and ABI assessment; not X652 hardware integration',
+    'deployment_ready': False,
+    'hardware_blockers': ['Target CONSYS ops 344 bytes versus reference 512 bytes',
+                          'Target mapped-resource object 88 bytes versus reference 112 bytes',
+                          'Target hardware callback/lifecycle/firmware reconciliation remains required'],
+    'build_only_adaptations': ['GPS uses external-module source directory',
+                               'FM builds a standalone module as required by stock loader'],
+    'fpsgo_rebuilt': False}, indent=2)+'\n')
+PY
+git -C "$checkout" diff > "$CI_ROOT/metadata/connectivity-reference-adaptations.patch"
+common="$CONNECTIVITY_REFERENCE/common"
+includes="-I$common/common_main/include -I$common/common_main/linux/include -I$common/debug_utility"
+includes+=" -I$common/common_main/platform/include -I$common/common_detect"
+includes+=" -I$common/common_detect/drv_init/inc"
+symbols=()
+status=0
+for specification in \
+    'common:wmt_drv' \
+    'wlan/adaptor:wmt_chrdev_wifi' \
+    'wlan/core/gen4m:wlan_drv_gen4m' \
+    'bt/mt66xx/legacy:bt_drv' \
+    'gps:gps_drv' \
+    'fmradio:fmradio_drv'; do
+    directory="${specification%%:*}"
+    name="${specification#*:}"
+    path="$CONNECTIVITY_REFERENCE/$directory"
+    test -f "$path/Makefile"
+    extra_symbols="${symbols[*]}"
+    set +e
+    "$CI_ROOT/make-kernel" -k -j"$BUILD_JOBS" M="$path" \
+        MTK_PLATFORM=mt6765 TARGET_BOARD_PLATFORM_WMT=mt6765 \
+        MTK_COMBO_CHIP=CONNAC WLAN_CHIP_ID=6765 \
+        CONFIG_MTK_COMBO_WIFI_HIF=axi MTK_ANDROID_WMT=y \
+        CFG_FM_CHIP=MT6631_FM CFG_FM_CHIP_ID=6631 \
+        EXTRA_CFLAGS="$includes" KBUILD_EXTRA_SYMBOLS="$extra_symbols" \
+        modules 2>&1 | tee "$CI_ROOT/logs/connectivity-$name.log"
+    outcome=${PIPESTATUS[0]}
+    set -e
+    if [[ "$outcome" != 0 || ! -s "$path/$name.ko" ]]; then
+        printf '%s: build failed (%s) or expected module absent\n' "$name" "$outcome" \
+            >> "$candidate/BUILD-FAILURES.txt"
+        status=1
+        # WMT is the provider: do not fabricate a symvers to build its consumers.
+        if [[ "$name" = wmt_drv ]]; then break; fi
+        continue
+    fi
+    mkdir -p "$candidate/modules"
+    cp "$path/$name.ko" "$candidate/modules/"
+    cp "$path/Module.symvers" "$candidate/$name.symvers"
+    symbols+=("$path/Module.symvers")
+done
+if [[ "$status" != 0 ]]; then
+    exit "$status"
+fi
+cat "$KERNEL_OUT/Module.symvers" "$candidate/"*.symvers \
+    > "$candidate/aggregate.Module.symvers"
+python3 "$KERNEL_SRC/scripts/x652/verify_connectivity_reference.py" \
+    "$candidate/modules" "$candidate/aggregate.Module.symvers" \
+    "$KERNEL_OUT/include/config/kernel.release" "$candidate/abi-validation.json"
