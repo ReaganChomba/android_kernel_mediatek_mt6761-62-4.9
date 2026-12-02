@@ -83,7 +83,7 @@ jobs:
             device-tree-compiler file flex git kmod libc6-i386 \
             lib32stdc++6 lib32z1 libelf-dev libncurses-dev libncurses5 \
             libssl-dev libtinfo5 libxml2-utils lz4 lzop make pkg-config \
-            python2 python3 rsync unzip xz-utils zip zlib1g-dev zstd \
+            python2 python3 python3-pyelftools rsync unzip xz-utils zip zlib1g-dev zstd \
             2>&1 | tee "$ci/logs/apt-install.log"
           # Legacy MTK scripts use both `python` and /usr/bin/python.
           if [[ ! -e /usr/bin/python ]]; then ln -s /usr/bin/python2 /usr/bin/python; fi
@@ -402,17 +402,30 @@ jobs:
           }, indent=2)+'\n')
           PY
 
+      - name: Compile connectivity reference modules and check ABI
+        id: connectivity
+        run: |
+          set -euo pipefail
+          if [[ -f "$KERNEL_SRC/scripts/x652/build_connectivity_reference.sh" ]]; then
+            bash "$KERNEL_SRC/scripts/x652/build_connectivity_reference.sh" \
+              2>&1 | tee "$CI_ROOT/logs/connectivity-reference-build.log"
+          else
+            echo 'No connectivity reference build selected by this source revision.'
+          fi
+
       - name: Collect images, symbols, modules and failure diagnostics
         if: ${{ always() }}
         env:
           COMPILE_OUTCOME: ${{ steps.compile.outcome }}
           PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          CONNECTIVITY_OUTCOME: ${{ steps.connectivity.outcome }}
         run: |
           set -euo pipefail
           ci="${CI_ROOT:-$GITHUB_WORKSPACE/ci}"
           out="${KERNEL_OUT:-$GITHUB_WORKSPACE/out}"
           mkdir -p "$ci"/{logs,metadata,artifacts,images,symbols,prepared-build}
-          printf 'compile=%s\nprepare=%s\n' "$COMPILE_OUTCOME" "$PREPARE_OUTCOME" \
+          printf 'compile=%s\nprepare=%s\nconnectivity_reference=%s\n' \
+            "$COMPILE_OUTCOME" "$PREPARE_OUTCOME" "$CONNECTIVITY_OUTCOME" \
             > "$ci/metadata/job-status.txt"
           if [[ -f "$out/.config" ]]; then cp "$out/.config" "$ci/metadata/resolved.config"; fi
           for name in Image Image.gz Image.gz-dtb; do
@@ -474,7 +487,8 @@ jobs:
             > "$ci/prepared-build/README.txt"
           if command -v zstd >/dev/null; then
             for pair in 'images:kernel-images' 'symbols:symbols' 'modules-root:modules' \
-              'prepared-build:build-metadata' 'uapi-headers:uapi-headers'; do
+              'prepared-build:build-metadata' 'uapi-headers:uapi-headers' \
+              'connectivity-reference-build-only:connectivity-reference-build-only'; do
               directory="${pair%%:*}"; label="${pair#*:}"
               if [[ -d "$ci/$directory" ]] && [[ -n "$(find "$ci/$directory" -type f -print -quit)" ]]; then
                 tar -C "$ci/$directory" -cf - . | zstd -T2 -3 -o "$ci/artifacts/x652-$label.tar.zst"
@@ -490,6 +504,7 @@ jobs:
             echo '## X652 manual kernel build'
             printf '\nCompilation: `%s`; DT/module preparation: `%s`.\n' "$COMPILE_OUTCOME" "$PREPARE_OUTCOME"
             echo 'Artifacts may be partial when a preceding step failed; inspect job status and logs.'
+            printf 'Connectivity reference compile/ABI result: `%s`; reference archives are NOT deployment sets.\n' "$CONNECTIVITY_OUTCOME"
             echo 'External connectivity/FPSGO modules and hardware acceptance remain separate requirements.'
             echo 'These are build outputs, not a signed or validated flashable boot/vendor image set.'
           } >> "$GITHUB_STEP_SUMMARY"
