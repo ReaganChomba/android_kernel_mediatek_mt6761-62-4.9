@@ -1,0 +1,19 @@
+{
+  "KernelSU": {
+    "repository": "https://github.com/tiann/KernelSU",
+    "tag": "v0.9.5",
+    "commit": "b766b98513b5a7eb33bc1c4a76b5702bf1288f07",
+    "version_code": 11872
+  },
+  "SUSFS": {
+    "repository": "https://gitlab.com/simonpunk/susfs4ksu",
+    "branch": "kernel-4.9",
+    "commit": "41ba0b533b8524a0ba95a5952506a75f17355450",
+    "version": "v1.5.5"
+  },
+  "integration": "built-in; explicit manual hooks; original manager signing certificate only; vendored source",
+  "base_commit": "bb41c08d039f43655f816c300e5e122e4ee4b8f9",
+  "original_enabled_assignments_lost": {},
+  "resolved_assignments_changed": {},
+  "proprietary_firmware_or_device_material_added": false
+}

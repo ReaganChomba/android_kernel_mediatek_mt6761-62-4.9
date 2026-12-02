@@ -256,6 +256,17 @@ static inline const struct cred *get_cred(const struct cred *cred)
  * on task_struct are attached by const pointers to prevent accidental
  * alteration of otherwise immutable credential sets.
  */
+/* Non-GKI KernelSU/SUSFS: take a reference while holding the RCU read lock. */
+static inline const struct cred *get_cred_rcu(const struct cred *cred)
+{
+	struct cred *mutable = (struct cred *)cred;
+
+	if (!cred || !atomic_inc_not_zero(&mutable->usage))
+		return NULL;
+	validate_creds(cred);
+	return cred;
+}
+
 static inline void put_cred(const struct cred *_cred)
 {
 	struct cred *cred = (struct cred *) _cred;

@@ -6,6 +6,7 @@
  *
  */
 
+#include <linux/ksu_hooks.h>
 #include <linux/module.h>
 #include <linux/errno.h>
 #include <linux/interrupt.h>
@@ -642,6 +643,9 @@ static struct tty_struct *pts_unix98_lookup(struct tty_driver *driver,
 {
 	struct tty_struct *tty;
 
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	ksu_handle_devpts(file_inode(file));
+#endif
 	mutex_lock(&devpts_mutex);
 	tty = devpts_get_priv(file->f_path.dentry);
 	mutex_unlock(&devpts_mutex);
