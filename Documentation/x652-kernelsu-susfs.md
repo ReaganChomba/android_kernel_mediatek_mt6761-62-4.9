@@ -59,6 +59,11 @@ Applying its reverse again would duplicate old compatibility paths.
   version from the parent kernel's Git history. The official manager certificate
   remains the sole expected signer; SUSFS's additional fork-manager signer was
   not imported. No manager authentication checks were disabled.
+- APK certificate hashing checks the native integer crypto return status and
+  initializes the 4.9 shash flags. A short certificate read fails authentication.
+  Prctl pointer operands use explicit __user types without changing command
+  values or authorization. Standalone KSU builds use the same -Werror policy
+  inherited during the full drivers build.
 - Upstream implicit-function/int-conversion warning suppression is removed;
   native interface mismatches must be fixed. Upstream legacy C formatting flags
   remain local to KernelSU.

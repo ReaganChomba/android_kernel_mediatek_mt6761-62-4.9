@@ -34,6 +34,7 @@ static struct sdesc *init_sdesc(struct crypto_shash *alg)
 	if (!sdesc)
 		return ERR_PTR(-ENOMEM);
 	sdesc->shash.tfm = alg;
+	sdesc->shash.flags = 0;
 	return sdesc;
 }
 
@@ -98,9 +99,10 @@ static bool check_block(struct file *fp, u32 *size4, loff_t *pos, u32 *offset,
 			pr_info("cert length overlimit\n");
 			return false;
 		}
-		ksu_kernel_read_compat(fp, cert, *size4, pos);
+		if (ksu_kernel_read_compat(fp, cert, *size4, pos) != *size4)
+			return false;
 		unsigned char digest[SHA256_DIGEST_SIZE];
-		if (IS_ERR(ksu_sha256(cert, *size4, digest))) {
+		if (ksu_sha256(cert, *size4, digest) != 0) {
 			pr_info("sha256 error\n");
 			return false;
 		}
