@@ -330,6 +330,14 @@ jobs:
         id: compile
         run: |
           set -euo pipefail
+          if [[ -f "$KERNEL_SRC/scripts/x652/verify_root_build.py" ]]; then
+            # Compile all adapted boundaries first; -k reports independent API errors together.
+            "$CI_ROOT/make-kernel" -k -j"$BUILD_JOBS" \
+              drivers/kernelsu/ fs/susfs.o fs/namei.o fs/namespace.o \
+              fs/open.o fs/exec.o fs/stat.o fs/read_write.o fs/readdir.o \
+              fs/proc/task_mmu.o drivers/input/input.o drivers/tty/pty.o kernel/sys.o \
+              2>&1 | tee "$CI_ROOT/logs/root-targeted-build.log"
+          fi
           # Sequential goals avoid concurrent recursive makes writing the same DTB.
           "$CI_ROOT/make-kernel" -j"$BUILD_JOBS" Image.gz-dtb 2>&1 | tee "$CI_ROOT/logs/kernel-build.log"
           "$CI_ROOT/make-kernel" -j"$BUILD_JOBS" dtbs 2>&1 | tee "$CI_ROOT/logs/dtb-build.log"
