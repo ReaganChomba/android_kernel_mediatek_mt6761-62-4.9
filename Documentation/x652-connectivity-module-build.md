@@ -188,3 +188,12 @@ expansion before OS_DIR was assigned and requested nonexistent root gl_proc.o.
 Deferred expansion preserves the intended os/linux/gl_proc.o and its proc
 interface; the component is not dropped from the module to obtain a successful
 build. No new C compiler or native kernel errors were reported in that run.
+
+Source20ea0868f passed CI46899770712 after this path correction. Source37e463018
+then added the stock-reconstructed AW3644 backend and passed CI46902013117.
+Both runs pass all six real reference ELF/kernel ABI checks. The latter artifact
+is x652-kernel-46902013117-1, id15618355212, GitHub digest
+sha256:3b3f86bf1599d859bf7c4ffb5259635de696cdc0246290dab5134a31f869c162.
+Reference archives remain NOT-FOR-DEPLOYMENT; target hardware, firmware and
+feature equivalence are still separate gates. The AW3644 offline comparisons
+and target compilation do not establish illumination on the handset.
