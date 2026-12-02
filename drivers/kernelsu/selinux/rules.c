@@ -4,6 +4,7 @@
 
 #include "../klog.h" // IWYU pragma: keep
 #include "selinux.h"
+#include "avc_ss.h"
 #include "sepolicy.h"
 #include "ss/services.h"
 #include "linux/lsm_audit.h"

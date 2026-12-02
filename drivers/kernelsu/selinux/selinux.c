@@ -1,3 +1,4 @@
+#include <linux/security.h>
 #include "selinux.h"
 #include "objsec.h"
 #include "linux/version.h"

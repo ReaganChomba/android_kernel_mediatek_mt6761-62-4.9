@@ -12,6 +12,7 @@
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(4, 10, 0) || defined(CONFIG_IS_HW_HISI)
 #include <linux/key.h>
+#include "../../security/keys/internal.h"
 #include <linux/errno.h>
 #include <linux/cred.h>
 struct key *init_session_keyring = NULL;

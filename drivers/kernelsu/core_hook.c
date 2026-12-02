@@ -23,6 +23,9 @@
 
 #include <linux/fs.h>
 #include <linux/namei.h>
+#ifdef KSU_UMOUNT
+#include "../../fs/internal.h"
+#endif
 
 #ifdef MODULE
 #include <linux/list.h>
