@@ -44,6 +44,9 @@ Applying its reverse again would duplicate old compatibility paths.
   Uname still performs its original release/architecture compatibility steps.
   `may_create_in_sticky` does not exist here, so its upstream hunk is inapplicable;
   no substitute generic function was invented.
+- The SUSFS overlay getattr path restores credentials with this tree's native
+  `revert_creds`, paired with its existing `ovl_override_creds`. The donor
+  `ovl_revert_creds` wrapper does not exist in this 4.9 overlayfs implementation.
 - `get_cred_rcu` and `path_umount` are explicit source changes. The latter keeps
   the native syscall's flags, namespace/mount locks, capabilities and reference
   consumption, including mntput_no_expire. No Makefile edits C files at build time.

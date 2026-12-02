@@ -117,7 +117,7 @@ static int ovl_getattr(struct vfsmount *mnt, struct dentry *dentry,
 	if (likely(realpath.mnt && realpath.dentry)) {
 		old_cred = ovl_override_creds(dentry->d_sb);
 		err = vfs_getattr(&realpath, stat);
-		ovl_revert_creds(old_cred);
+		revert_creds(old_cred);
 		return err;
 	}
 #endif
