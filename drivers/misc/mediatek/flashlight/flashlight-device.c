@@ -13,7 +13,13 @@
 
 #include "flashlight-core.h"
 
-#if defined(mt6739)
+#if defined(CONFIG_X652_COMPAT) && defined(CONFIG_MTK_FLASHLIGHT_AW3644)
+const struct flashlight_device_id flashlight_id[] = {
+	/* Exact X652 table: rear AW3644 channel 1; front uses screen flash. */
+	{0, 0, 0, "flashlights-aw3644", 1, 1},
+	{1, 0, 0, "flashlights-screen", 1, 1},
+};
+#elif defined(mt6739)
 const struct flashlight_device_id flashlight_id[] = {
 	/* {TYPE, CT, PART, "NAME", CHANNEL, DECOUPLE} */
 	{0, 0, 0, "flashlights-rt4505", 0, 0},

@@ -27,6 +27,10 @@ config LOWPOWER_CAN_FALSH_WITH_CHARGER
 
 config MTK_FLASHLIGHT_AW3644
 	bool "X652 AW3644 flashlight selection"
+	depends on X652_COMPAT && MTK_FLASHLIGHT && I2C && PINCTRL
+	help
+	  Build the X652 stock-reconstructed AW3644 backend using the board's
+	  strobe_main I2C child and separate hardware-enable pinctrl owner.
 
 config MTK_FLASHLIGHT_SCREEN
 	bool "X652 screen-flash selection"
