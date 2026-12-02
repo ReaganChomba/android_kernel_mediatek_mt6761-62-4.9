@@ -17,7 +17,8 @@ ccflags-y += -I$(objtree)/security/selinux -include $(srctree)/include/uapi/asm-
 obj-$(CONFIG_KSU) += kernelsu.o
 
 # Generate from this kernel's classmap; do not race the SELinux directory build.
-ccflags-y += -I$(obj)/selinux
+# Kbuild 4.9 rewrites relative -I paths into srctree; this is an output header.
+ccflags-y += -I$(abspath $(obj)/selinux)
 $(addprefix $(obj)/,$(kernelsu-objs)): $(obj)/selinux/flask.h
 quiet_cmd_ksu_flask = GEN     $(obj)/selinux/flask.h
       cmd_ksu_flask = scripts/selinux/genheaders/genheaders $(obj)/selinux/flask.h $(obj)/selinux/av_permissions.h
