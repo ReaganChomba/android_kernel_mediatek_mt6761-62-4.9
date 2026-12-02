@@ -23,7 +23,7 @@ if config.get('CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS') == 'y':
     raise SystemExit('Bring-up requires visible KernelSU/SUSFS symbols')
 symbols = {line.split()[-1] for line in args.system_map.read_text().splitlines()
            if len(line.split()) >= 3}
-expected = ['kernelsu_init', 'ksu_handle_prctl', 'ksu_handle_execveat',
+expected = ['ksu_kernelsu_init', 'ksu_handle_prctl', 'ksu_handle_execveat',
             'ksu_handle_faccessat', 'ksu_handle_stat', 'ksu_handle_vfs_read',
             'ksu_handle_input_handle_event', 'ksu_handle_devpts',
             'susfs_init', 'path_umount']
