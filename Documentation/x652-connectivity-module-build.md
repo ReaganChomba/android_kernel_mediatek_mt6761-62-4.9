@@ -130,3 +130,34 @@ implementation as X652-compatible.
 The reference UART logging macros expand to no-ops, leaving gDbgLevel unused.
 It is marked __maybe_unused, as is the retained newer assertion helper after
 removing its unsupported bridge route. Interface errors remain fatal.
+
+## Second reference build: coexistence destination
+
+Run46890320040 again passed kernel, DT and in-tree module validation. WMT
+compilation passed the prior callback/header boundaries and reached diagnostics
+plus the newer MD_MOD_GMMGR route, absent from the selected CCCI destination
+table. Stock wmt_idc_init at .text+0x54040 initializes source0x80000003 and
+destination5 (native AP_MOD_WMT and MD_MOD_EL1), with its combined store at
+0x5408c. The complete stock wmt_idc_msg_to_lte_handing body at0x54430..0x547f0
+updates msg_id at ILM offset12 (0x546b4), then sends at0x546b8. It never rewrites
+the destination at offset4. Therefore the reference-only per-message GMMGR/EL1
+destination switch is removed; the evidenced initialization remains unchanged.
+No guessed modem ID or compatibility alias is introduced.
+
+REA command evidence, generated with the existing package and a direct WSL
+objdump adapter without changing the IDA session:
+
+* CMB registration: ev_144e189c7050cadcb4057fc5b6c8e89e447ca7a52caf9659de09c44004a8c5ce.
+* Platform init: ev_eab0a2f911847d310e2084bb517e7b3fc57107cdb4347fcb39f7ed3b54c1d549.
+* IDC init: ev_894af947ce4252edd0a67484e7a05b30cf3869c945e861869ecc237a4373192e.
+* IDC outbound: ev_cf85480e1c5912f95fd4697b42728a4214d15e6bbbdcad09b2d153bde2d65ca0.
+
+All four observations exited0, without truncation or artifact hash changes.
+The initial Windows owned-process launcher failed with exit127; that failed
+observation is preserved separately and is not code evidence. The direct
+execFile adapter preserves actual arguments, bounded output and timeouts.
+
+Four MT6765 dump temporaries and two SDIO diagnostic timestamp temporaries are
+annotated __maybe_unused because the reference log macros discard their uses.
+The volatile register reads remain in place; no diagnostic read side effects,
+hardware constants or transfer behavior are removed to obtain compilation.

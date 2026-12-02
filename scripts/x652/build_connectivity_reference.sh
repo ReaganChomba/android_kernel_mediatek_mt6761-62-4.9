@@ -71,6 +71,28 @@ replace_once(platform, 'static INT32 wmt_plat_assert_ctrl(VOID)',
 replace_once(source/'common/common_main/linux/stp_uart.c',
              'static INT32 gDbgLevel = UART_LOG_INFO;',
              'static INT32 __maybe_unused gDbgLevel = UART_LOG_INFO;')
+hardware = source/'common/common_main/platform/mt6765.c'
+for variable in ('infra_topaxi_si3_sta', 'infra_topaxi_mi_sta',
+                 'infra_topaxi_prot_sta0', 'infra_topaxi_prot_sta1'):
+    replace_once(hardware, '\tUINT32 ' + variable + ' =',
+                 '\tUINT32 __maybe_unused ' + variable + ' =')
+# Preserve the volatile diagnostic register reads even when reference logging
+# macros are disabled. Do not suppress interface or general compiler errors.
+sdio = source/'common/common_main/linux/stp_sdio.c'
+text = sdio.read_text()
+start = text.rindex('static VOID stp_sdio_tx_wkr(struct work_struct *work)\n{')
+prefix, worker = text[:start], text[start:]
+assert worker.count('\tUINT64 ts;') == 1
+assert worker.count('\tULONG nsec;') == 1
+sdio.write_text(prefix + worker.replace('\tUINT64 ts;', '\tUINT64 __maybe_unused ts;')
+               .replace('\tULONG nsec;', '\tULONG __maybe_unused nsec;'))
+idc = source/'common/common_main/linux/wmt_idc.c'
+replace_once(idc, '''\t\t\t\t\tif (gWmtIdcInfo.iit.msg_id == IPC_MSG_ID_MD_CONSYS_VERIFICATION_REQ)
+\t\t\t\t\t\tgWmtIdcInfo.iit.dest_mod_id = MD_MOD_GMMGR;
+\t\t\t\t\telse
+\t\t\t\t\t\tgWmtIdcInfo.iit.dest_mod_id = MD_MOD_EL1;''',
+'''\t\t\t\t\t/* X652 keeps the MD_MOD_EL1 destination set at init.
+\t\t\t\t\t * Stock .text+0x54430 has no per-message destination rewrite. */''')
 gps = source/'gps/Makefile'
 text = gps.read_text()
 old = 'GPS_SRC_FOLDER := $(srctree)/drivers/misc/mediatek/connectivity/gps'
@@ -95,7 +117,8 @@ metadata.write_text(json.dumps({
                                'Use actual native connectivity provider declarations',
                                'Restore stock two-pointer WMT bridge and native 64-byte CMB layout',
                                'Zero-initialize native CMB callbacks and assert boundary offsets',
-                               'Mark disabled reference logging/helper variables as maybe unused'],
+                               'Mark disabled reference logging/helper variables as maybe unused',
+                               'Preserve stock EL1 coexistence destination; no newer GMMGR route'],
     'fpsgo_rebuilt': False}, indent=2)+'\n')
 PY
 git -C "$checkout" diff > "$CI_ROOT/metadata/connectivity-reference-adaptations.patch"
