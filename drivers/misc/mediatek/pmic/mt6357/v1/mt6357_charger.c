@@ -317,6 +317,10 @@ static int mt6357_kick_wdt(struct charger_device *chg_dev)
 	int ret = 0;
 
 	chr_debug("%s\n", __func__);
+#ifdef CONFIG_X652_COMPAT
+	/* Stock X652 programs the timeout before every watchdog write. */
+	pmic_set_register_value(PMIC_RG_CHRWDT_TD, 4);
+#endif
 	pmic_set_register_value(PMIC_RG_CHRWDT_WR, 1);
 
 	return ret;
@@ -397,8 +401,13 @@ static int mt6357_charger_init_setting(struct mt6357_charger *info)
 	ret = mt6357_set_ichg(info);
 #endif
 
-	/* 32s */
+	/* Keep the stock X652 setting consistent with mt6357_kick_wdt(). */
+#ifdef CONFIG_X652_COMPAT
+	pmic_set_register_value(PMIC_RG_CHRWDT_TD, 4);
+#else
+	/* Donor default: 32s. */
 	pmic_set_register_value(PMIC_RG_CHRWDT_TD, 3);
+#endif
 	pmic_set_register_value(PMIC_RG_CHRWDT_EN, 1);
 	pmic_set_register_value(PMIC_RG_CHRWDT_WR, 1);
 
