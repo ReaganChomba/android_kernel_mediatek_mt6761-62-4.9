@@ -11,6 +11,8 @@ cat > "$candidate/NOT-FOR-DEPLOYMENT.txt" <<'NOTICE'
 Pinned reference source compilation and kernel ABI assessment only.
 X652 hardware callbacks, DT resource ownership, firmware and userspace contracts
 must be reconciled before these modules may be considered for installation.
+The resource/reset-diagnostic panic correction is narrow; it does not resolve
+the separately observed WMT firmware assertion or certify working Wi-Fi.
 In particular target CONSYS ops=344 bytes versus reference=512 bytes.
 No vendor partition, init script, firmware or live device has been changed.
 The proprietary stock fpsgo.ko implementation is NOT rebuilt by this job.
@@ -27,8 +29,10 @@ git -C "$checkout" checkout --detach "$revision"
 test "$(git -C "$checkout" rev-parse HEAD)" = "$revision"
 export CONNECTIVITY_REFERENCE="$checkout/drivers/misc/mediatek/connectivity"
 export CONNECTIVITY_CANDIDATE="$candidate"
+python3 "$KERNEL_SRC/scripts/x652/test_consys_resource_adapter.py" \
+    --source "$CONNECTIVITY_REFERENCE"
 python3 - <<'PY'
-import json, os, pathlib, shutil
+import json, os, pathlib, shutil, subprocess, sys
 source = pathlib.Path(os.environ['CONNECTIVITY_REFERENCE'])
 kernel = pathlib.Path(os.environ['KERNEL_SRC'])
 
@@ -71,13 +75,10 @@ replace_once(platform, 'static INT32 wmt_plat_assert_ctrl(VOID)',
 replace_once(source/'common/common_main/linux/stp_uart.c',
              'static INT32 gDbgLevel = UART_LOG_INFO;',
              'static INT32 __maybe_unused gDbgLevel = UART_LOG_INFO;')
-hardware = source/'common/common_main/platform/mt6765.c'
-for variable in ('infra_topaxi_si3_sta', 'infra_topaxi_mi_sta',
-                 'infra_topaxi_prot_sta0', 'infra_topaxi_prot_sta1'):
-    replace_once(hardware, '\tUINT32 ' + variable + ' =',
-                 '\tUINT32 __maybe_unused ' + variable + ' =')
-# Preserve the volatile diagnostic register reads even when reference logging
-# macros are disabled. Do not suppress interface or general compiler errors.
+# Stock X652 maps only ten resources. The reference-only resource12 debug
+# callback panicked on the handset; do not invent a DT bank to satisfy it.
+subprocess.run([sys.executable, str(kernel/'scripts/x652/adapt_consys_x652.py'),
+                '--source', str(source)], check=True)
 sdio = source/'common/common_main/linux/stp_sdio.c'
 text = sdio.read_text()
 start = text.rindex('static VOID stp_sdio_tx_wkr(struct work_struct *work)\n{')
@@ -123,6 +124,9 @@ metadata.write_text(json.dumps({
     'commit': '9c94c431cb4bc0b184ab525bc1619c4b35b9782e',
     'scope': 'Reference compilation and ABI assessment; not X652 hardware integration',
     'deployment_ready': False,
+    'x652_hardware_adaptations': [
+        'MT6765 maps the ten stock X652 resources; no resource12 infra dump callback',
+        'Checked mappings with native devres cleanup on probe failure and detach'],
     'hardware_blockers': ['Target CONSYS ops 344 bytes versus reference 512 bytes',
                           'Target mapped-resource object 88 bytes versus reference 112 bytes',
                           'Target hardware callback/lifecycle/firmware reconciliation remains required'],
