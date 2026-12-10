@@ -126,7 +126,8 @@ metadata.write_text(json.dumps({
     'deployment_ready': False,
     'x652_hardware_adaptations': [
         'MT6765 maps the ten stock X652 resources; no resource12 infra dump callback',
-        'Checked mappings with native devres cleanup on probe failure and detach'],
+        'Checked mappings with native devres cleanup on probe failure and detach',
+        'Restore WMT error/warning/info and platform info logs at existing stock default level2'],
     'hardware_blockers': ['Target CONSYS ops 344 bytes versus reference 512 bytes',
                           'Target mapped-resource object 88 bytes versus reference 112 bytes',
                           'Target hardware callback/lifecycle/firmware reconciliation remains required'],

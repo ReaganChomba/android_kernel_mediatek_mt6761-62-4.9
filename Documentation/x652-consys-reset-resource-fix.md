@@ -54,6 +54,15 @@ These APIs were checked in the selected 4.9 source's `include/linux/device.h`,
 the reference module declares GPL. Real import CRC/provider/license checks run
 after linking, including the added devm_add_action import.
 
+The adapter also restores WMT error/warning/info and platform info macros in
+`common/common_main/include/{wmt_exp.h,wmt_plat.h}`. The reference erases them
+with no_printk/no-op macros, hiding initialization failures. Stock ELF initial
+data has gWmtDbgLvl=2 at .data+0x208c and wmtPlatLogLvl=2 at .data+0x33c;
+reference defaults use the same INFO level2. Messages now use native pr_err,
+pr_warn and pr_info with those existing runtime thresholds. Debug, trace and
+packet verbosity are not enabled. This is diagnostic restoration, not a change
+to firmware, retries, calibration or transport.
+
 No invented physical bank, DT entry, ops cast or external ABI bypass is added.
 Private reference tables keep their existing layout, compiled with matching
 declarations inside the same module. This does not prove all their callbacks

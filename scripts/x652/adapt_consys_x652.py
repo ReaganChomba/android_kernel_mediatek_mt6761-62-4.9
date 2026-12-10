@@ -107,7 +107,37 @@ def adapt(source):
     text = text[:start] + mapping_implementation() + text[end:]
     if 'INFRACFG_REG_BASE_INDEX' in text or 'consys_infra_reg_dump' in text:
         raise ValueError('Unsupported MT6765 diagnostic resource remains')
+    # The reference erases even errors. Stock gWmtDbgLvl/wmtPlatLogLvl both
+    # initialize to 2 (INFO). Restore status/error visibility at those levels;
+    # packet/debug/trace macros remain disabled.
+    headers = {}
+    for filename in ('wmt_exp.h', 'wmt_plat.h'):
+        header_path = source / 'common/common_main/include' / filename
+        header = header_path.read_text()
+        if filename == 'wmt_exp.h':
+            for label, severity in (('INFO', 'info'), ('WARN', 'warn'), ('ERR', 'err')):
+                suffix = '%s(%d):' if label == 'ERR' else '%s:'
+                arguments = '__func__, __LINE__, ##arg' if label == 'ERR' else '__func__, ##arg'
+                fmt = 'DFT_TAG "[%s]%s" fmt, %s' % (label[0], suffix, arguments)
+                old = '#define WMT_%s_FUNC(fmt, arg...) no_printk(%s)' % (label, fmt)
+                new = ('#define WMT_%s_FUNC(fmt, arg...) \\\n'
+                       '\tdo { if (gWmtDbgLvl >= WMT_LOG_%s) \\\n'
+                       '\t\tpr_%s(%s); } while (0)') % (label, label, severity, fmt)
+                if header.count(old) != 1:
+                    raise ValueError('Unexpected reference WMT logging macro: ' + label)
+                header = header.replace(old, new)
+        else:
+            old = '#define WMT_PLAT_pr_info(fmt, arg...) \\\n((void)0)'
+            new = ('#define WMT_PLAT_pr_info(fmt, arg...) \\\n'
+                   '\tdo { if (wmtPlatLogLvl >= WMT_PLAT_LOG_INFO) \\\n'
+                   '\t\tpr_info(DFT_TAG "[I]%s:" fmt, __func__, ##arg); } while (0)')
+            if header.count(old) != 1:
+                raise ValueError('Unexpected reference WMT platform logging macro')
+            header = header.replace(old, new)
+        headers[header_path] = header
     path.write_text(text)
+    for header_path, header in headers.items():
+        header_path.write_text(header)
 
 
 if __name__ == '__main__':
