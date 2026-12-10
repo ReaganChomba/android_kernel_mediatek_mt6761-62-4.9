@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compile/ABI assessment only. These reference modules are NOT a deployment set.
 set -euo pipefail
-: "${CI_ROOT:?}" "${KERNEL_SRC:?}" "${KERNEL_OUT:?}" "${BUILD_JOBS:?}"
+: "${CI_ROOT:?}" "${KERNEL_SRC:?}" "${KERNEL_OUT:?}" "${BUILD_JOBS:?}" "${TOOLCHAINS:?}"
 revision=9c94c431cb4bc0b184ab525bc1619c4b35b9782e
 repository=https://github.com/danya2271/kuroneko_r_mt6765.git
 checkout="$CI_ROOT/connectivity-reference"
@@ -189,6 +189,20 @@ if [[ "$status" != 0 ]]; then
 fi
 cat "$KERNEL_OUT/Module.symvers" "$candidate/"*.symvers \
     > "$candidate/aggregate.Module.symvers"
+python3 "$KERNEL_SRC/scripts/x652/verify_connectivity_reference.py" \
+    "$candidate/modules" "$candidate/aggregate.Module.symvers" \
+    "$KERNEL_OUT/include/config/kernel.release" "$candidate/abi-validation.json"
+
+# Preserve full build outputs in CI's work area, keep DWARF separately, and
+# validate both loader-facing ELF equivalence and actual import CRCs afterward.
+# This changes packaging only; these reference modules remain NOT-FOR-DEPLOYMENT.
+mv "$candidate/modules" "$CI_ROOT/connectivity-reference-unstripped-modules"
+mv "$candidate/abi-validation.json" "$candidate/abi-validation-unstripped.json"
+python3 "$KERNEL_SRC/scripts/x652/strip_modules.py" \
+    --input-dir "$CI_ROOT/connectivity-reference-unstripped-modules" \
+    --output-dir "$candidate/modules" \
+    --debug-dir "$CI_ROOT/module-debug/connectivity-reference" \
+    --objcopy "$TOOLCHAINS/aarch64/bin/aarch64-linux-android-objcopy"
 python3 "$KERNEL_SRC/scripts/x652/verify_connectivity_reference.py" \
     "$candidate/modules" "$candidate/aggregate.Module.symvers" \
     "$KERNEL_OUT/include/config/kernel.release" "$candidate/abi-validation.json"
