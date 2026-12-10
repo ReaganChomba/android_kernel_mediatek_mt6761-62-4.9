@@ -374,6 +374,16 @@ jobs:
           test -s "$KERNEL_OUT/vmlinux"
           test -s "$KERNEL_OUT/System.map"
           test -s "$KERNEL_OUT/Module.symvers"
+          stripper="$KERNEL_SRC/scripts/x652/strip_modules.py"
+          if [[ -f "$stripper" ]]; then
+            mv "$CI_ROOT/modules-root" "$CI_ROOT/modules-unstripped"
+            python3 "$stripper" --input-dir "$CI_ROOT/modules-unstripped" \
+              --output-dir "$CI_ROOT/modules-root" --debug-dir "$CI_ROOT/module-debug/in-tree" \
+              --objcopy "$TOOLCHAINS/aarch64/bin/aarch64-linux-android-objcopy" \
+              2>&1 | tee "$CI_ROOT/logs/module-strip.log"
+          else
+            echo '::warning::Selected source has no verified module stripper; in-tree modules remain unstripped.'
+          fi
           python3 - <<'PY'
           import hashlib, json, os, pathlib, subprocess
           root = pathlib.Path(os.environ['CI_ROOT'])
@@ -488,6 +498,7 @@ jobs:
           if command -v zstd >/dev/null; then
             for pair in 'images:kernel-images' 'symbols:symbols' 'modules-root:modules' \
               'prepared-build:build-metadata' 'uapi-headers:uapi-headers' \
+              'module-debug:module-debug' \
               'connectivity-reference-build-only:connectivity-reference-build-only'; do
               directory="${pair%%:*}"; label="${pair#*:}"
               if [[ -d "$ci/$directory" ]] && [[ -n "$(find "$ci/$directory" -type f -print -quit)" ]]; then
