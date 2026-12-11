@@ -120,6 +120,11 @@ ccflags-y += -DCFG_BUILT_IN_DRIVER=0
 else
 ccflags-y += -DCFG_BUILT_IN_DRIVER=1
 endif''')
+# External mode exposes a reference-only local helper with no call sites. Keep
+# its implementation and regulatory behavior without weakening -Werror.
+replace_once(source/'wlan/core/gen4m/os/linux/gl_cfg80211.c',
+             'static bool mtk_is_world_regdom(const char *alpha2)',
+             'static bool __maybe_unused mtk_is_world_regdom(const char *alpha2)')
 gps = source/'gps/Makefile'
 text = gps.read_text()
 old = 'GPS_SRC_FOLDER := $(srctree)/drivers/misc/mediatek/connectivity/gps'

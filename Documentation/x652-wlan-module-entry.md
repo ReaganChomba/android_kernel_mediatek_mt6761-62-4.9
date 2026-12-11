@@ -30,6 +30,12 @@ external KBUILD_EXTMOD selects CFG_BUILT_IN_DRIVER=0, while an in-tree build
 retains1. No global X652 defconfig option, callback structure, native kernel
 framework or hardware implementation is replaced.
 
+The other uses of CFG_BUILT_IN_DRIVER were audited. The external logging path's
+get_logtoomuch_enable()/set_logtoomuch_enable(int) signatures match the actual
+native header and exports. The external single-SKU branch defines an unused
+local mtk_is_world_regdom helper; it is marked __maybe_unused, preserving its
+body and the warnings-as-errors policy.
+
 The existing module initializer can now run initWlan -> glRegisterBus -> platform
 driver registration. A matching DT device reaches mtk_axi_probe, which uses the
 existing mtk_wcn_wmt_wlan_reg interface to install hifAxiProbe/Remove and its
