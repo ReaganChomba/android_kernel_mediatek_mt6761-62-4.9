@@ -31,6 +31,8 @@ export CONNECTIVITY_REFERENCE="$checkout/drivers/misc/mediatek/connectivity"
 export CONNECTIVITY_CANDIDATE="$candidate"
 python3 "$KERNEL_SRC/scripts/x652/test_consys_resource_adapter.py" \
     --source "$CONNECTIVITY_REFERENCE"
+python3 "$KERNEL_SRC/scripts/x652/test_consys_calibration.py" \
+    --source "$CONNECTIVITY_REFERENCE"
 python3 - <<'PY'
 import json, os, pathlib, shutil, subprocess, sys
 source = pathlib.Path(os.environ['CONNECTIVITY_REFERENCE'])
@@ -127,7 +129,8 @@ metadata.write_text(json.dumps({
     'x652_hardware_adaptations': [
         'MT6765 maps the ten stock X652 resources; no resource12 infra dump callback',
         'Checked mappings with native devres cleanup on probe failure and detach',
-        'Restore WMT error/warning/info and platform info logs at existing stock default level2'],
+        'Restore WMT error/warning/info and platform info logs at existing stock default level2',
+        'MT6765 has no backup/restore capability callback; preserve normal RF calibration'],
     'hardware_blockers': ['Target CONSYS ops 344 bytes versus reference 512 bytes',
                           'Target mapped-resource object 88 bytes versus reference 112 bytes',
                           'Target hardware callback/lifecycle/firmware reconciliation remains required'],

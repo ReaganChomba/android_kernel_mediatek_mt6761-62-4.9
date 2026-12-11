@@ -160,6 +160,8 @@ def main():
         source = (target / platform / 'mt6765.c').read_text()
         assert 'consys_infra_reg_dump' not in source
         assert 'INFRACFG_REG_BASE_INDEX' not in source
+        assert 'consys_calibration_backup_restore_support' not in source
+        assert '.consys_ic_calibration_backup_restore =' not in source
         assert source.count(adapter.mapping_implementation()) == 1
         for name in ('wmt_exp.h', 'wmt_plat.h'):
             assert 'pr_info(' in (target / includes / name).read_text()

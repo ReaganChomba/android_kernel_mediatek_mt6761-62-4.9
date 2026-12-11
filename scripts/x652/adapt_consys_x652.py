@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adapt pinned reference MT6765 mappings to the observed X652 resource contract.
+"""Adapt pinned MT6765 mappings and calibration capability to stock X652.
 
 This closes the reproduced reset-diagnostic NULL access, not radio acceptance.
 See Documentation/x652-consys-reset-resource-fix.md for stock binary evidence.
@@ -107,6 +107,22 @@ def adapt(source):
     text = text[:start] + mapping_implementation() + text[end:]
     if 'INFRACFG_REG_BASE_INDEX' in text or 'consys_infra_reg_dump' in text:
         raise ValueError('Unsupported MT6765 diagnostic resource remains')
+    # Stock performs the normal RF calibration script, without the newer
+    # firmware backup/restore protocol. The shared framework already returns
+    # unsupported for a missing optional callback; retain that native boundary.
+    for fragment in (
+            'static INT32 consys_calibration_backup_restore_support(VOID);\n',
+            '\t.consys_ic_calibration_backup_restore = consys_calibration_backup_restore_support,\n'):
+        if text.count(fragment) != 1:
+            raise ValueError('Unexpected reference calibration capability declaration/registration')
+        text = text.replace(fragment, '')
+    start, end = function_span(text, 'consys_calibration_backup_restore_support')
+    body = text[start:end].split('{', 1)[1].rsplit('}', 1)[0]
+    if re.sub(r'\s+', '', body) != 'return1;':
+        raise ValueError('Unexpected reference calibration capability implementation')
+    text = text[:start] + text[end:]
+    if 'consys_calibration_backup_restore_support' in text:
+        raise ValueError('Unsupported X652 calibration capability remains')
     # The reference erases even errors. Stock gWmtDbgLvl/wmtPlatLogLvl both
     # initialize to 2 (INFO). Restore status/error visibility at those levels;
     # packet/debug/trace macros remain disabled.
