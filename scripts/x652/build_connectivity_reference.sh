@@ -35,6 +35,8 @@ python3 "$KERNEL_SRC/scripts/x652/test_consys_calibration.py" \
     --source "$CONNECTIVITY_REFERENCE"
 python3 "$KERNEL_SRC/scripts/x652/test_wlan_reserved_x652.py" \
     --source "$CONNECTIVITY_REFERENCE"
+python3 "$KERNEL_SRC/scripts/x652/test_wlan_init_x652.py" \
+    --source "$CONNECTIVITY_REFERENCE"
 python3 - <<'PY'
 import json, os, pathlib, shutil, subprocess, sys
 source = pathlib.Path(os.environ['CONNECTIVITY_REFERENCE'])
@@ -84,6 +86,8 @@ replace_once(source/'common/common_main/linux/stp_uart.c',
 subprocess.run([sys.executable, str(kernel/'scripts/x652/adapt_consys_x652.py'),
                 '--source', str(source)], check=True)
 subprocess.run([sys.executable, str(kernel/'scripts/x652/adapt_wlan_reserved_x652.py'),
+                '--source', str(source)], check=True)
+subprocess.run([sys.executable, str(kernel/'scripts/x652/adapt_wlan_init_x652.py'),
                 '--source', str(source)], check=True)
 sdio = source/'common/common_main/linux/stp_sdio.c'
 text = sdio.read_text()
@@ -153,7 +157,9 @@ metadata.write_text(json.dumps({
         'External WLAN builds select the module initializer instead of built-in wrappers',
         'AXI consumes the native no-map Wi-Fi pool with checked eight-byte allocations',
         'Normal-NC pool preserves reference coherent-buffer semantics; stock cache policy differs',
-        'Managed CSR and pool cleanup on failed AXI probe; no invented CMA DT binding'],
+        'Managed CSR and pool cleanup on failed AXI probe; no invented CMA DT binding',
+        'Guard reset work before initialization; propagate immediate WMT probe failures',
+        'Restore WLAN diagnostics under the existing per-module/class level mask'],
     'hardware_blockers': ['Target CONSYS ops 344 bytes versus reference 512 bytes',
                           'Target mapped-resource object 88 bytes versus reference 112 bytes',
                           'Target hardware callback/lifecycle/firmware reconciliation remains required'],
