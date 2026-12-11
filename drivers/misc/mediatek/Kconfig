@@ -420,6 +420,8 @@ config MTK_FPSGO
 	  endurance and gaming experience.
 	  If you are not sure about this, set n.
 
+source "drivers/misc/mediatek/met_drv/Kconfig"
+
 config MTK_PERF_TRACKER
 	bool "MTK system performance index support"
 	help

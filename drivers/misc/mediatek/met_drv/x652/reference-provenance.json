@@ -1,0 +1,641 @@
+{
+  "repository": "https://github.com/realme-kernel-opensource/realmeC12_realmeC15_AndroidR-kernel-source",
+  "commit": "4593bbe2b5f4b4db9aed89b491e19d6a795973f5",
+  "tree": "ea70d6d13d51ed04c7112274f5cc2bcafa0bea23",
+  "reason": "Framework and MT6765 compatibility reference; stock module remains behavioral authority",
+  "files": [
+    {
+      "path": "modules/met_drv/4.9/common/Kbuild",
+      "git_blob": "5ff7826e18f7c111bb0e85fad3936ac9ceff27d1",
+      "sha256": "876d5f92e176c2f16289f3e52e8c699fd76468e64507a835d91bdacb5fcc3e17",
+      "bytes": 10969,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/Kbuild",
+      "integrated_sha256": "876d5f92e176c2f16289f3e52e8c699fd76468e64507a835d91bdacb5fcc3e17",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/cookie.c",
+      "git_blob": "426aae8c608c408eb97ce2d038c16b360de423b1",
+      "sha256": "573abf811ac770015a0b9757888d617a473bbcaf41487e6b31c51683a2423094",
+      "bytes": 5951,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/cookie.c",
+      "integrated_sha256": "573abf811ac770015a0b9757888d617a473bbcaf41487e6b31c51683a2423094",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/core_plf_init.c",
+      "git_blob": "8255dcf61227f379b3b423ea404bcdf573adccc2",
+      "sha256": "15726e4a4191f49e5a4fb1c31440bbf0b995de557638640f903a5d57abdf3af9",
+      "bytes": 8723,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/core_plf_init.c",
+      "integrated_sha256": "15726e4a4191f49e5a4fb1c31440bbf0b995de557638640f903a5d57abdf3af9",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/core_plf_init.h",
+      "git_blob": "30142f505836813eaba0186d2b442585b58e97ea",
+      "sha256": "5b5bbe9e001351498c8f5e973d77c58cc9d5b16d4702be14010d48cbd76024bd",
+      "bytes": 5950,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/core_plf_init.h",
+      "integrated_sha256": "5b5bbe9e001351498c8f5e973d77c58cc9d5b16d4702be14010d48cbd76024bd",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/core_plf_trace.c",
+      "git_blob": "0dc709020c936b367f13444c19faf3b5c5049fc4",
+      "sha256": "4f5ab0472b8ace8f76712afe72e69da70e554ba744ed4412aa069fa3ebdf336d",
+      "bytes": 5713,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/core_plf_trace.c",
+      "integrated_sha256": "b3f9570774b236233cfd082b6d0ac92400810ff5006a182e8568b7c5739df5b1",
+      "modified": true
+    },
+    {
+      "path": "modules/met_drv/4.9/common/core_plf_trace.h",
+      "git_blob": "5c89efdd870994d4cc06df545ac03ae0894f7f00",
+      "sha256": "c66f1c7bb04709b55b5fac58fa0f29e599e9a1485fd5640cb2027d4190798f63",
+      "bytes": 1353,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/core_plf_trace.h",
+      "integrated_sha256": "c66f1c7bb04709b55b5fac58fa0f29e599e9a1485fd5640cb2027d4190798f63",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/cpu_dsu.c",
+      "git_blob": "ae5d97237310d9737381882041d4e381adf7b5b0",
+      "sha256": "7a5773cd0f97702b904c5e207086b25d1af898c12ee7950679881076404fd317",
+      "bytes": 8002,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/cpu_dsu.c",
+      "integrated_sha256": "7a5773cd0f97702b904c5e207086b25d1af898c12ee7950679881076404fd317",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/cpu_dsu.h",
+      "git_blob": "373857fb194025903b4256ffc39379bf647ddc40",
+      "sha256": "66810097806d57f955b0353118336d1f483311d168b8200973fb6980d39e2964",
+      "bytes": 828,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/cpu_dsu.h",
+      "integrated_sha256": "66810097806d57f955b0353118336d1f483311d168b8200973fb6980d39e2964",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/cpu_pmu.c",
+      "git_blob": "9dfc8318b86bd5378302559cce2cb67263590e47",
+      "sha256": "b96cb94e63d35750b4faccb535d50f9fea5246cb63acd7992d582aae32f6cb5e",
+      "bytes": 19207,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/cpu_pmu.c",
+      "integrated_sha256": "b96cb94e63d35750b4faccb535d50f9fea5246cb63acd7992d582aae32f6cb5e",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/cpu_pmu.h",
+      "git_blob": "de5e7279aa310169b71b726f9cba604624dfd4da",
+      "sha256": "4e9c476d574b245ff436dd21ae639e50d8256497b64b4092a208938c1425e574",
+      "bytes": 1806,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/cpu_pmu.h",
+      "integrated_sha256": "4e9c476d574b245ff436dd21ae639e50d8256497b64b4092a208938c1425e574",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/dummy_header.c",
+      "git_blob": "ea9c12abb91362a5bf4572b491d1b2d56a2243ed",
+      "sha256": "ac71d129894bcea29b9ac24f1cbeba3814da2fba51a77234b63e7cb38fc8b15b",
+      "bytes": 2642,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/dummy_header.c",
+      "integrated_sha256": "ac71d129894bcea29b9ac24f1cbeba3814da2fba51a77234b63e7cb38fc8b15b",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/interface.c",
+      "git_blob": "a4e98d37c37d61740640db1f46ff8edf0864ce9c",
+      "sha256": "57ce30df14fad1c62b33c72a54ea05003b90f9228d7a34c3f84aa031feb5a20c",
+      "bytes": 35545,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/interface.c",
+      "integrated_sha256": "41ba4190840fb154415543bfbc8de4b8928c29e4754d6400d2fc62050109038c",
+      "modified": true
+    },
+    {
+      "path": "modules/met_drv/4.9/common/interface.h",
+      "git_blob": "216cae87a2d9dcd2a5dde09fbcdf8df3c1f80e34",
+      "sha256": "bda93faaca25f6d453c8780d04ee09b0c63cb2c48557ec403cb1335d13b9632d",
+      "bytes": 2323,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/interface.h",
+      "integrated_sha256": "bda93faaca25f6d453c8780d04ee09b0c63cb2c48557ec403cb1335d13b9632d",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mem_stat.c",
+      "git_blob": "0617f8736d7e62487b8fb9e1ac9a2fb9f27ebffe",
+      "sha256": "fae4a926d7f1f439f6b32c2c0a9d4b9abece915741c256aad6861d723f8b2098",
+      "bytes": 7787,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mem_stat.c",
+      "integrated_sha256": "fae4a926d7f1f439f6b32c2c0a9d4b9abece915741c256aad6861d723f8b2098",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mem_stat.h",
+      "git_blob": "6c88619e2df2205519125533688233c10be05b39",
+      "sha256": "858579e5d39a5f4c9b9ecad1a378ea10dcdb836f96a24750596e7e09931d1ef2",
+      "bytes": 793,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mem_stat.h",
+      "integrated_sha256": "858579e5d39a5f4c9b9ecad1a378ea10dcdb836f96a24750596e7e09931d1ef2",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_api_tbl.h",
+      "git_blob": "ca506052231103f310d076694125c8db39b5456f",
+      "sha256": "b8b04e62801c04d0906dca668f576976a1b7a1b8e61f35b3434c39a518d234f3",
+      "bytes": 1661,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_api_tbl.h",
+      "integrated_sha256": "b8b04e62801c04d0906dca668f576976a1b7a1b8e61f35b3434c39a518d234f3",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_backlight.c",
+      "git_blob": "05b1bf801962938ecd4575cc1bbb845073f2a484",
+      "sha256": "1ed34924da48c1490f8ded10b1f5018d01a7c9e8367f1a38aeffcbc097b4e377",
+      "bytes": 2640,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_backlight.c",
+      "integrated_sha256": "1ed34924da48c1490f8ded10b1f5018d01a7c9e8367f1a38aeffcbc097b4e377",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_drv.h",
+      "git_blob": "6cce5c0fe2e06af072f684ba0da577bd2f578939",
+      "sha256": "64ac249a66e33d4b232e3165e35207ca602364dd34395991f733b7119861fd38",
+      "bytes": 8922,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_drv.h",
+      "integrated_sha256": "64ac249a66e33d4b232e3165e35207ca602364dd34395991f733b7119861fd38",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_emi.c",
+      "git_blob": "de407e8d7c513aa7ae1cfc2a6f227f88b52a6b15",
+      "sha256": "6937b09ef9f1248bf6624610841ab5a162036a6ee093572ca09b3653201101d8",
+      "bytes": 25256,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_emi.c",
+      "integrated_sha256": "6937b09ef9f1248bf6624610841ab5a162036a6ee093572ca09b3653201101d8",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_emi_35.c",
+      "git_blob": "f46e6e1308b9c3ccea6ffb1bc7d89d4d5a438b17",
+      "sha256": "d71d5eb3fc28d4d50007d319e39264014455c61b806e13e81d8ab3580abc6e5f",
+      "bytes": 63687,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_emi_35.c",
+      "integrated_sha256": "d71d5eb3fc28d4d50007d319e39264014455c61b806e13e81d8ab3580abc6e5f",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_kernel_symbol.h",
+      "git_blob": "023e0712591b5d3f353f319c25258beb49c855c5",
+      "sha256": "594a360cd0ba39760a6fa064c7c171be4b8816e89cc1e46d313ec5ca5bb32d1e",
+      "bytes": 2515,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_kernel_symbol.h",
+      "integrated_sha256": "594a360cd0ba39760a6fa064c7c171be4b8816e89cc1e46d313ec5ca5bb32d1e",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_main.c",
+      "git_blob": "b2947d52d667d521d36abc7fbab184e6be10cd18",
+      "sha256": "6d91c923899fc2e3e29ecbd29674c1259a37d72fd1fb2a4f7e1c0ecbe33599a7",
+      "bytes": 9359,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_main.c",
+      "integrated_sha256": "be756fc82ce96a35d9853424e1ebf7d47fd6649e49a252f4ba83c7f237f775d9",
+      "modified": true
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_power.h",
+      "git_blob": "bf784d614a936f07f27fd25a2f05823e5c0438d9",
+      "sha256": "fdd3960e816acc2cb0f04642212c0f2c2bb8e607c4e3b6e97b174b7fb2fe6ddb",
+      "bytes": 1298,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_power.h",
+      "integrated_sha256": "27a2988aa922923aa6457a7c8b061a4de107ba0e623bddd2f2906125c8543652",
+      "modified": true
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_ptpod.c",
+      "git_blob": "6e0678a86ddb29339aa72edb3e5ca3774b73c8e6",
+      "sha256": "b1135474a78e97bf4beb2a8e8cf05e46618286810065f94e417e680c730cacbb",
+      "bytes": 8646,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_ptpod.c",
+      "integrated_sha256": "b1135474a78e97bf4beb2a8e8cf05e46618286810065f94e417e680c730cacbb",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_struct.h",
+      "git_blob": "cff68d193ad1c7d50c1595d9773df1a532e7801f",
+      "sha256": "1e3edfc0a7b62b84ed6c3e65493b2941c13c7acef5b2eae5dc96aaac573dfac2",
+      "bytes": 928,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_struct.h",
+      "integrated_sha256": "1e3edfc0a7b62b84ed6c3e65493b2941c13c7acef5b2eae5dc96aaac573dfac2",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_tag.h",
+      "git_blob": "a0bdeddbf2fb179bed7d57c68508e66498b6bbd4",
+      "sha256": "128f3e811fb966e77a54c8091f09b639f25f1842452a0cec5e895d95121a9471",
+      "bytes": 1084,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_tag.h",
+      "integrated_sha256": "128f3e811fb966e77a54c8091f09b639f25f1842452a0cec5e895d95121a9471",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_tag_ex.c",
+      "git_blob": "5a84606a696b05b380973a74aec0e900e4ed0c7c",
+      "sha256": "85f0d6de902f311ac03b612fe1745a734ce777907063c0b4f6028de2dff3a4ee",
+      "bytes": 14676,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_tag_ex.c",
+      "integrated_sha256": "85f0d6de902f311ac03b612fe1745a734ce777907063c0b4f6028de2dff3a4ee",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_vcoredvfs.c",
+      "git_blob": "ea7dd70922676e33a08191bb5df4df6792e5ae4a",
+      "sha256": "c41df5d302d10d43e461426cd795d8ffd0de582258728a7f9fdb022e50c03163",
+      "bytes": 7614,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_vcoredvfs.c",
+      "integrated_sha256": "c41df5d302d10d43e461426cd795d8ffd0de582258728a7f9fdb022e50c03163",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/met_wall_time.c",
+      "git_blob": "a6c6626afcb12e3a77804c5b937303bf35d0b6c1",
+      "sha256": "fac5dd588c2c4df9be365662ef492a64871e2658c12de18616f2844bb158e3d2",
+      "bytes": 7260,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/met_wall_time.c",
+      "integrated_sha256": "fac5dd588c2c4df9be365662ef492a64871e2658c12de18616f2844bb158e3d2",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mips_pmu_hw.c",
+      "git_blob": "03178f0828d87f9011c1e6599fe60f8844d92c47",
+      "sha256": "2e8643d5eed0f3a22f399d739a7522f214dab9eddcee5fc5ac3fabec24c83fb7",
+      "bytes": 10019,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mips_pmu_hw.c",
+      "integrated_sha256": "2e8643d5eed0f3a22f399d739a7522f214dab9eddcee5fc5ac3fabec24c83fb7",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mips_pmu_name.h",
+      "git_blob": "423dc87d7204057e2fe3a45943066359b04612e3",
+      "sha256": "4ad6ef06a3d82c30d0539f845348d81ebf6583cc67ae14bbdd98c7b4f2285185",
+      "bytes": 4692,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mips_pmu_name.h",
+      "integrated_sha256": "4ad6ef06a3d82c30d0539f845348d81ebf6583cc67ae14bbdd98c7b4f2285185",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mtk_emi_bm.c",
+      "git_blob": "24c2c0ea67aee3b6d759c94abe96c1225613c38c",
+      "sha256": "5bc41a9e35c0e232da8c5599e36066e0e61b4aca5f4b469b7c7bb370ef9ca0e8",
+      "bytes": 5963,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mtk_emi_bm.c",
+      "integrated_sha256": "5bc41a9e35c0e232da8c5599e36066e0e61b4aca5f4b469b7c7bb370ef9ca0e8",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mtk_emi_bm.h",
+      "git_blob": "ef2b73c2b68f792f77fd46bcabfdc77db6613bea",
+      "sha256": "23caa51939c772ad8546cdc3f99de204aeadc30adea940e93f82eadb5d5e25f6",
+      "bytes": 4278,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mtk_emi_bm.h",
+      "integrated_sha256": "23caa51939c772ad8546cdc3f99de204aeadc30adea940e93f82eadb5d5e25f6",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mtk_emi_bm_35.c",
+      "git_blob": "471d2574676cfd3c8c751cbafc563a8cb8fa9a15",
+      "sha256": "6d0df56dd52747daca52dced79b20b651bcf0931ef867ae0209d51266e4923f9",
+      "bytes": 18370,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mtk_emi_bm_35.c",
+      "integrated_sha256": "6d0df56dd52747daca52dced79b20b651bcf0931ef867ae0209d51266e4923f9",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mtk_emi_bm_35.h",
+      "git_blob": "a0c66c1b5c2fc89049369a86e5e22cde1a86c50a",
+      "sha256": "a0a8fba5672244269fd0ae874709197ddca9548a95f521fcd7cc6865fe32f989",
+      "bytes": 9003,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mtk_emi_bm_35.h",
+      "integrated_sha256": "a0a8fba5672244269fd0ae874709197ddca9548a95f521fcd7cc6865fe32f989",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mtk_gpu_metmonitor.c",
+      "git_blob": "532b60158f7d2580d18311b706c3d8b8498dfe08",
+      "sha256": "d9638e9105e2bfabb4e3af845eacb2b18953f560bf54c9b863398c565b797043",
+      "bytes": 20822,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mtk_gpu_metmonitor.c",
+      "integrated_sha256": "d9638e9105e2bfabb4e3af845eacb2b18953f560bf54c9b863398c565b797043",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mtk_gpu_metmonitor.h",
+      "git_blob": "41c5a2520991bc0dd7f671914e309145672cc0ee",
+      "sha256": "a6a7cf48b50561da8c2e7218c494dcee208625ba71987aeda11670e74de0cee4",
+      "bytes": 582,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mtk_gpu_metmonitor.h",
+      "integrated_sha256": "a6a7cf48b50561da8c2e7218c494dcee208625ba71987aeda11670e74de0cee4",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/mtk_typedefs.h",
+      "git_blob": "fd516e3c80cac6dff00e1d1c26a39353488db6f9",
+      "sha256": "164788dd7a5c2ecf59383f083f674dfbd1d1f69ca65db2fccc9a53f635557486",
+      "bytes": 9411,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/mtk_typedefs.h",
+      "integrated_sha256": "164788dd7a5c2ecf59383f083f674dfbd1d1f69ca65db2fccc9a53f635557486",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/ondiemet.c",
+      "git_blob": "37fae925d83062ecc77e814bcae5d7d58998437e",
+      "sha256": "53cc046ce7d218b54d2c3bacbfe069264fb085a2eb79a06b54915395b0a08366",
+      "bytes": 1791,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/ondiemet.c",
+      "integrated_sha256": "53cc046ce7d218b54d2c3bacbfe069264fb085a2eb79a06b54915395b0a08366",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/ondiemet.h",
+      "git_blob": "46769ab7f3df9240f5825416532c120a2f102246",
+      "sha256": "85419e68d81d94a2887cfcbbec2f37d911d2b13d94cfca00fc2ba5f561bc954a",
+      "bytes": 1129,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/ondiemet.h",
+      "integrated_sha256": "85419e68d81d94a2887cfcbbec2f37d911d2b13d94cfca00fc2ba5f561bc954a",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/ondiemet_log.c",
+      "git_blob": "c47c9d964ea2a80bc1bdf3251b33f8ef9dff0767",
+      "sha256": "2267589a0a4140391f26410b29e545558cd62ac195d67d0a4d5bc8e64efb9e6e",
+      "bytes": 12895,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/ondiemet_log.c",
+      "integrated_sha256": "2267589a0a4140391f26410b29e545558cd62ac195d67d0a4d5bc8e64efb9e6e",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/ondiemet_log.h",
+      "git_blob": "a9ccc4070d79b44fc6e564eb86ad3b3157b7f37b",
+      "sha256": "08306fce46bc426a40c28279cb506d94696f5103a1e6e95835b3802fe69a91a5",
+      "bytes": 988,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/ondiemet_log.h",
+      "integrated_sha256": "08306fce46bc426a40c28279cb506d94696f5103a1e6e95835b3802fe69a91a5",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/power.c",
+      "git_blob": "311b89fb3357e4c80499e339f452e18095c80302",
+      "sha256": "261690b209f7b7877b57853048886cc3999c29cb4913719c2d28f5132c63c8fe",
+      "bytes": 1335,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/power.c",
+      "integrated_sha256": "261690b209f7b7877b57853048886cc3999c29cb4913719c2d28f5132c63c8fe",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/power.h",
+      "git_blob": "2c8634f1d75a3166edadaa23d0f7983f8f935044",
+      "sha256": "37316147eafe6cd3d571bd824a016501d7a8d8fdd5311f775c9d18fd7b70624d",
+      "bytes": 661,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/power.h",
+      "integrated_sha256": "37316147eafe6cd3d571bd824a016501d7a8d8fdd5311f775c9d18fd7b70624d",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/sampler.c",
+      "git_blob": "c75dd0a1590f9c47c609bf2f81e40b7396504565",
+      "sha256": "3f13c14fd33770ba6f331f67c16620028ab705550c053a4a332fcd74d2302c3a",
+      "bytes": 15786,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/sampler.c",
+      "integrated_sha256": "f4f4f583e75891353bc3b1007f02e1d78aa33a03b2c53ae6f5f0122e22d56d35",
+      "modified": true
+    },
+    {
+      "path": "modules/met_drv/4.9/common/sampler.h",
+      "git_blob": "488dec4b1c09ac6172b309dba5aca6595ff9247f",
+      "sha256": "c994f7199613adc506165903f5a38f2e1fd890bc72f3526122a7a90e8893d434",
+      "bytes": 1431,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/sampler.h",
+      "integrated_sha256": "c994f7199613adc506165903f5a38f2e1fd890bc72f3526122a7a90e8893d434",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/sspm/ondiemet_sspm.c",
+      "git_blob": "e773664db94a68aac9584f1b5cb724a9859cf503",
+      "sha256": "b98a2fb297e605bb3bcbee1e773af671975ecf2d996b3c790f2f39a85c32f277",
+      "bytes": 13861,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/sspm/ondiemet_sspm.c",
+      "integrated_sha256": "b98a2fb297e605bb3bcbee1e773af671975ecf2d996b3c790f2f39a85c32f277",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/sspm/ondiemet_sspm.h",
+      "git_blob": "f23642e6ce6eacbc1631388e0a8bdd23dfed4bea",
+      "sha256": "661f46eeca3896f4ca57116887bec4b5d41525c5efb6d3fb73b2dcf4820115ec",
+      "bytes": 5162,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/sspm/ondiemet_sspm.h",
+      "integrated_sha256": "661f46eeca3896f4ca57116887bec4b5d41525c5efb6d3fb73b2dcf4820115ec",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/sspm/sspm_common.c",
+      "git_blob": "11abc230ffcecee0210307dd859608345abf92af",
+      "sha256": "30f72ce759daee539ab40748e5176ec78343682221d290645d48efddb8a63e25",
+      "bytes": 7433,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/sspm/sspm_common.c",
+      "integrated_sha256": "cd62475bee5945b1e3d27dc78d3356e2d5d9f6ea44044f2cff7bd39057f4ce77",
+      "modified": true
+    },
+    {
+      "path": "modules/met_drv/4.9/common/sspm/sspm_ipi_handle.c",
+      "git_blob": "9ccfa9c8b71f6e92879618576530a4a1fda1940a",
+      "sha256": "46da9fa9f41c23d858a94a241f249d732cbce11e1e05bd8e28f133cd76f6578c",
+      "bytes": 4478,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/sspm/sspm_ipi_handle.c",
+      "integrated_sha256": "53c544cd619da5bc4fbdbbfc14a4b751764707d6e3954e43feb6689052b5030e",
+      "modified": true
+    },
+    {
+      "path": "modules/met_drv/4.9/common/sspm/sspm_walltime.c",
+      "git_blob": "74439c85bcb6e9724df3c675b8c93579fccb32b5",
+      "sha256": "9cac3e5295e9aa80bf4644a013b6dc83f995eedb12646be9241bf56ec8eb00ba",
+      "bytes": 1014,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/sspm/sspm_walltime.c",
+      "integrated_sha256": "9cac3e5295e9aa80bf4644a013b6dc83f995eedb12646be9241bf56ec8eb00ba",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/stat.c",
+      "git_blob": "7ecb06d635cd6a7e856862cd93913daacc28e93e",
+      "sha256": "a3a621709466aa30651c5c7c489611b1910d1dc9e49f66e17a1148e99d32ed10",
+      "bytes": 5071,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/stat.c",
+      "integrated_sha256": "a3a621709466aa30651c5c7c489611b1910d1dc9e49f66e17a1148e99d32ed10",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/stat.h",
+      "git_blob": "752456cd4d68da026959ae3dd4007f94af1d01e2",
+      "sha256": "9f4725f46635eae1786f9b1e8e94560bf56651894a01ae079fc18946c01d88ea",
+      "bytes": 802,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/stat.h",
+      "integrated_sha256": "9f4725f46635eae1786f9b1e8e94560bf56651894a01ae079fc18946c01d88ea",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/switch.c",
+      "git_blob": "3c6321160d1a3fb405ca4730514c5468c9ddf6a5",
+      "sha256": "8108a07f047939488a4ab772698ade4aa08584b5cd8c9441706bef6430a4b930",
+      "bytes": 7361,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/switch.c",
+      "integrated_sha256": "8108a07f047939488a4ab772698ade4aa08584b5cd8c9441706bef6430a4b930",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/switch.h",
+      "git_blob": "0ee39b259040d31631ce87bbbbd05fa034edbe5e",
+      "sha256": "6ee8d57ef2db59eafa0ab7f40e0e8741f24fe846475f30732b139eacfd329e7f",
+      "bytes": 1083,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/switch.h",
+      "integrated_sha256": "6ee8d57ef2db59eafa0ab7f40e0e8741f24fe846475f30732b139eacfd329e7f",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/trace.h",
+      "git_blob": "f0abcf130079ac84032a6fadc72f86528ed8e24c",
+      "sha256": "19bc13c30c0b727ef074c813f899daea4f1f9bc8c132f25af5433d46eefa61c4",
+      "bytes": 3545,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/trace.h",
+      "integrated_sha256": "19bc13c30c0b727ef074c813f899daea4f1f9bc8c132f25af5433d46eefa61c4",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/trace_event.c",
+      "git_blob": "e95398f7b8c5ce8a5be81b6804928ffe700a33e2",
+      "sha256": "a0d84916f6853726589fb09dd0277137c285fc9b8378ca4ead90424e47c5bb52",
+      "bytes": 6444,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/trace_event.c",
+      "integrated_sha256": "a0d84916f6853726589fb09dd0277137c285fc9b8378ca4ead90424e47c5bb52",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/util.c",
+      "git_blob": "a02444dcaf00b957991cb7538914a27a49e313e2",
+      "sha256": "075d650d50863f3212f1de6aae7f9f7300a81b5e80ad5a7aa2da6442e60141c1",
+      "bytes": 1816,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/util.c",
+      "integrated_sha256": "075d650d50863f3212f1de6aae7f9f7300a81b5e80ad5a7aa2da6442e60141c1",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/util.h",
+      "git_blob": "45bc6e62e8c75540d5e75b55c8c662e304268d9f",
+      "sha256": "3c172c85a25095cd2edae7f7c37bc0c553f45bb6c98d978bca93901ef7b9b521",
+      "bytes": 654,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/util.h",
+      "integrated_sha256": "3c172c85a25095cd2edae7f7c37bc0c553f45bb6c98d978bca93901ef7b9b521",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/v6_pmu_hw.c",
+      "git_blob": "28727cd8b3e1812e12a271d402e4b4068948791d",
+      "sha256": "44f40debf9c0195de97afda6f8637672fec33be086164e16d8ab63ca7fa374f4",
+      "bytes": 5718,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/v6_pmu_hw.c",
+      "integrated_sha256": "44f40debf9c0195de97afda6f8637672fec33be086164e16d8ab63ca7fa374f4",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/v6_pmu_hw.h",
+      "git_blob": "e6de522c390cdda3d6188f7b3d66c9423f3aaca8",
+      "sha256": "9463f26d27d68da271f2b686ce672e610a5bbd2ef788a27bb50fcf9eab61e063",
+      "bytes": 634,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/v6_pmu_hw.h",
+      "integrated_sha256": "9463f26d27d68da271f2b686ce672e610a5bbd2ef788a27bb50fcf9eab61e063",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/v7_pmu_hw.c",
+      "git_blob": "018bc7f8dc62957d4c5320427c3559d5be9bbc24",
+      "sha256": "5761f0578fb74a20bca9c13794fcdc5013d434feefba677b70cfc2f752cee774",
+      "bytes": 6211,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/v7_pmu_hw.c",
+      "integrated_sha256": "5761f0578fb74a20bca9c13794fcdc5013d434feefba677b70cfc2f752cee774",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/v8_dsu_hw.c",
+      "git_blob": "bfacaca98ad5c8e65400c5772ed16586fb0b0fea",
+      "sha256": "c49c9f5d1a77c92f29786fd20da09262d03b47927dd6ab8a03759b671d08fee3",
+      "bytes": 847,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/v8_dsu_hw.c",
+      "integrated_sha256": "c49c9f5d1a77c92f29786fd20da09262d03b47927dd6ab8a03759b671d08fee3",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/common/v8_pmu_hw.c",
+      "git_blob": "7843837b6f6df528db4d4dae05890780bf8334ac",
+      "sha256": "fcae0f4c2181b5728f4632b6faef968ec3dd6e81f39b4fdff8d5843d50d93278",
+      "bytes": 6115,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/v8_pmu_hw.c",
+      "integrated_sha256": "9dad79a61b47bd4fed29b2c75e1424b32a7e9c994ca87f9fdc0e9b20f3bf2589",
+      "modified": true
+    },
+    {
+      "path": "modules/met_drv/4.9/common/version.h",
+      "git_blob": "c6912f3caa0cf0da6ebf68ac9f5be5a2e5e70d46",
+      "sha256": "0df6bf5acab0fb582a95cec1631819f9afe8eebb39fbb2b5fe9654eb49d3c5f1",
+      "bytes": 518,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/common/version.h",
+      "integrated_sha256": "0df6bf5acab0fb582a95cec1631819f9afe8eebb39fbb2b5fe9654eb49d3c5f1",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/mt6765/Kbuild",
+      "git_blob": "b37838f03e1987accaa411747addb73c560ec7e8",
+      "sha256": "63fa973cfede150887d79a67563b1001ac4605d25b6f4459d3e472a50ab0bbbc",
+      "bytes": 37,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/mt6765/Kbuild",
+      "integrated_sha256": "63fa973cfede150887d79a67563b1001ac4605d25b6f4459d3e472a50ab0bbbc",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/mt6765/feature_config/Kbuild",
+      "git_blob": "95a133020f1e37f5eeb987900b6b037f93186403",
+      "sha256": "60f88e5ffb1e391f48a81b22ba6b5b6c07cd6cb3c94e92154da05bd81943d6ea",
+      "bytes": 833,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/mt6765/feature_config/Kbuild",
+      "integrated_sha256": "a9c91962d6f755ed7d9b4c29dd18395434e969e2101521f5384b68b0602523be",
+      "modified": true
+    },
+    {
+      "path": "modules/met_drv/4.9/mt6765/met_dramc.h",
+      "git_blob": "d7aa38e8a354dd293d0be87401b21979acf6ae2e",
+      "sha256": "c5e523e8e4f0f9c89e71b190e7fef40481bc8bce0d8fe144eea62964ba07bb5f",
+      "bytes": 187,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/mt6765/met_dramc.h",
+      "integrated_sha256": "c5e523e8e4f0f9c89e71b190e7fef40481bc8bce0d8fe144eea62964ba07bb5f",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/mt6765/met_gpu_monitor.h",
+      "git_blob": "f50b084ecfb8cb3c3f945ba470e1d8af4e70aca1",
+      "sha256": "02b092250459bb2e3bd3013b54a85a8e1caad2ed1db2d6b45a45b83f947a837e",
+      "bytes": 209,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/mt6765/met_gpu_monitor.h",
+      "integrated_sha256": "02b092250459bb2e3bd3013b54a85a8e1caad2ed1db2d6b45a45b83f947a837e",
+      "modified": false
+    },
+    {
+      "path": "modules/met_drv/4.9/mt6765/met_sspm_rts_event.h",
+      "git_blob": "1ed5c544c898b09a7bff141f021673df49e7411d",
+      "sha256": "9344a37c57fbed453b1b3fa56da435c673c19f67846828109da0a1ee6dab51e3",
+      "bytes": 584,
+      "integrated_path": "drivers/misc/mediatek/met_drv/x652/mt6765/met_sspm_rts_event.h",
+      "integrated_sha256": "9344a37c57fbed453b1b3fa56da435c673c19f67846828109da0a1ee6dab51e3",
+      "modified": false
+    }
+  ],
+  "scope": "Legacy 4.9 framework template adapted to stock X652 contracts; not complete instruction equivalence",
+  "not_borrowed": "FPSGO estimator is independent reconstruction, not reference MET code",
+  "formatting": "Trailing whitespace removed and LF normalized in imported source"
+}

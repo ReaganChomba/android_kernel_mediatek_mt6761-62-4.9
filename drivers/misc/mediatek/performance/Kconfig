@@ -1,3 +1,12 @@
+config MTK_X652_FPSGO_ESTIMATOR
+	tristate "X652 reconstructed FPSGO sleep estimator"
+	depends on MTK_FPSGO && ARM64
+	default n
+	help
+	  Stock X652 estimator using the selected native XGF provider. A module
+	  stays resident until reboot because the provider has no synchronized
+	  callback unregister interface.
+
 config MTK_PERFMGR_TOUCH_BOOST
 	tristate "touch boost in performance manager"
 	default n

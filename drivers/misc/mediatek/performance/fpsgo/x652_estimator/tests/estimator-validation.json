@@ -1,0 +1,7 @@
+{
+  "original_sha256": "9992620a27316dfb9970f15c6647b6dc97deeb60c03930d2f67a86a4bf5238ff",
+  "cases": 550,
+  "deliberate_oom_cleanup_cases": 33,
+  "passed": true,
+  "scope": "Actual relocated AArch64 vs compiled C; provider models; diagnostics not compared"
+}

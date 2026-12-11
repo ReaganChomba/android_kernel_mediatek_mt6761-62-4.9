@@ -330,6 +330,12 @@ jobs:
         id: compile
         run: |
           set -euo pipefail
+          if [[ -f "$KERNEL_SRC/scripts/x652/test_met_contract.py" ]]; then
+            python3 "$KERNEL_SRC/scripts/x652/test_met_contract.py" \
+              2>&1 | tee "$CI_ROOT/logs/met-contract-tests.log"
+            python3 "$KERNEL_SRC/drivers/misc/mediatek/performance/fpsgo/x652_estimator/tests/test_fixtures.py" \
+              2>&1 | tee "$CI_ROOT/logs/fpsgo-fixture-tests.log"
+          fi
           if [[ -f "$KERNEL_SRC/scripts/x652/verify_root_build.py" ]]; then
             # Compile all adapted boundaries first; -k reports independent API errors together.
             "$CI_ROOT/make-kernel" -k -j"$BUILD_JOBS" \

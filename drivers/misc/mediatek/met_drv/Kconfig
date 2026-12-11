@@ -1,0 +1,8 @@
+config MTK_X652_MET
+	tristate "X652 legacy MET profiling module"
+	depends on ARM64 && MACH_MT6765 && FTRACE && TRACING
+	depends on m
+	default n
+	help
+	  Legacy MET 4.9 profiling framework using the native 19-slot met_ext_api.
+	  Build and stock-contract validation are required before deployment.

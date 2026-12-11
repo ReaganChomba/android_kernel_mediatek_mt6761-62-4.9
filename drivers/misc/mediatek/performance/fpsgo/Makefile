@@ -26,6 +26,7 @@ obj-y += composer/
 
 obj-$(CONFIG_MTK_FPSGO) += fbt/
 obj-$(CONFIG_MTK_FPSGO) += fstb/
+obj-$(CONFIG_MTK_X652_FPSGO_ESTIMATOR) += x652_estimator/
 
 ccflags-y += \
         -I$(srctree)/include/ \
