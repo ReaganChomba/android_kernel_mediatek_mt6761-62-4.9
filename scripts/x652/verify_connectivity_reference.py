@@ -6,6 +6,36 @@ from pathlib import Path
 import struct
 import sys
 from elftools.elf.elffile import ELFFile
+from elftools.elf.relocation import RelocationSection
+
+
+def registered_entrypoint(elf, name):
+    """Require a defined function and its pointer in the actual module object.
+
+    Accept section-symbol relocations as well as named function relocations.
+    Numeric module field offsets are not inferred from a different kernel.
+    """
+    symbols = elf.get_section_by_name('.symtab')
+    entries = symbols.get_symbol_by_name(name) or []
+    owners = symbols.get_symbol_by_name('__this_module') or []
+    for entry in entries:
+        if entry['st_info']['type'] != 'STT_FUNC' or not isinstance(entry['st_shndx'], int):
+            continue
+        for owner in owners:
+            if not isinstance(owner['st_shndx'], int):
+                continue
+            for section in elf.iter_sections():
+                if not isinstance(section, RelocationSection) or section['sh_info'] != owner['st_shndx']:
+                    continue
+                for relocation in section.iter_relocations():
+                    if not owner['st_value'] <= relocation['r_offset'] < owner['st_value'] + owner['st_size']:
+                        continue
+                    target = symbols.get_symbol(relocation['r_info_sym'])
+                    if (relocation['r_info_type'] == 257
+                            and target['st_shndx'] == entry['st_shndx']
+                            and target['st_value'] + relocation['r_addend'] == entry['st_value']):
+                        return True
+    return False
 
 directory, symvers, release_file, output = map(Path, sys.argv[1:])
 required = ['wmt_drv', 'wmt_chrdev_wifi', 'wlan_drv_gen4m', 'bt_drv', 'gps_drv', 'fmradio_drv']
@@ -64,12 +94,18 @@ for name in required:
                    if s.name and s['st_shndx'] == 'SHN_UNDEF'}
         for symbol in imports - versions.keys():
             errors.append(path.name + ': import lacks CRC ' + symbol)
+        entrypoints = {entry: registered_entrypoint(elf, entry)
+                       for entry in ('init_module', 'cleanup_module')}
+        for entry, present in entrypoints.items():
+            if not present:
+                errors.append(path.name + ': missing registered ' + entry)
         modules.append({'name': path.name, 'vermagic': magic, 'depends': info.get('depends', []),
                         'module_layout': f"{versions.get('module_layout', 0):08x}",
+                        'registered_entrypoints': entrypoints,
                         'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
 report = {'abi_checks_pass': not errors, 'deployment_ready': False, 'hardware_validated': False,
           'kernel_release': release, 'modules': modules, 'errors': errors,
-          'scope': 'ELF, actual module_layout and imported symbol CRCs only; target hardware adaptation remains required.'}
+          'scope': 'ELF, registered entrypoints, actual module_layout and imported symbol CRCs only; target hardware adaptation remains required.'}
 output.write_text(json.dumps(report, indent=2) + '\n')
 if errors:
     raise SystemExit('\n'.join(errors))

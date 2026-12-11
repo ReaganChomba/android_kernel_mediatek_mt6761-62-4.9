@@ -110,6 +110,16 @@ if not external_auth:
 replace_once(source/'wlan/core/gen4m/Makefile',
              'GL_PROC_OBJ := $(OS_DIR)gl_proc.o',
              'GL_PROC_OBJ = $(OS_DIR)gl_proc.o')
+# External .ko files need their real module_init/module_exit branch. The pinned
+# Makefile otherwise exports built-in wrappers but leaves this_module.init NULL.
+# Keep the original behavior when the same source is built in-tree.
+replace_once(source/'wlan/core/gen4m/Makefile',
+             'ccflags-y += -DCFG_BUILT_IN_DRIVER=1',
+'''ifneq ($(KBUILD_EXTMOD),)
+ccflags-y += -DCFG_BUILT_IN_DRIVER=0
+else
+ccflags-y += -DCFG_BUILT_IN_DRIVER=1
+endif''')
 gps = source/'gps/Makefile'
 text = gps.read_text()
 old = 'GPS_SRC_FOLDER := $(srctree)/drivers/misc/mediatek/connectivity/gps'
@@ -130,7 +140,8 @@ metadata.write_text(json.dumps({
         'MT6765 maps the ten stock X652 resources; no resource12 infra dump callback',
         'Checked mappings with native devres cleanup on probe failure and detach',
         'Restore WMT error/warning/info and platform info logs at existing stock default level2',
-        'MT6765 has no backup/restore capability callback; preserve normal RF calibration'],
+        'MT6765 has no backup/restore capability callback; preserve normal RF calibration',
+        'External WLAN builds select the module initializer instead of built-in wrappers'],
     'hardware_blockers': ['Target CONSYS ops 344 bytes versus reference 512 bytes',
                           'Target mapped-resource object 88 bytes versus reference 112 bytes',
                           'Target hardware callback/lifecycle/firmware reconciliation remains required'],
