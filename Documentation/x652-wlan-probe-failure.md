@@ -54,3 +54,27 @@ calibration, pool and binary ABI checks remain mandatory. Compiler/build success
 does not close hardware acceptance. A clean startup sequence with WMT/adapter/
 WLAN registered before the first radio request is required for the next trial;
 do not hot-unload WMT or the now-active WLAN module.
+
+## Subsequent live success and build result
+
+Android subsequently retried Wi-Fi on the same boot, without another insmod or
+an enable command from our scripts in that interval. WMT reported successful
+WLAN probe at uptime23015.760, driver status became `ok`, supplicant started
+and wlan0 appeared. The initiator of that enable/retry is not attributed.
+
+Workspace `connectivity_calibration_20261211/active-wifi-111050/` retains a
+120-second observation: completed association, IPv4, WLAN-bound local gateway
+ping,20,393 RX packets/23,060,977 bytes,10,754 TX packets/2,660,861 bytes,
+zero RX errors/one TX error, no new kernel/reset fault, unchanged boot/server.
+This proves functioning Wi-Fi in this session. It does not certify cold startup,
+suspend, reset, other radios or full lifecycle equivalence.
+
+That working RAM set is WMT/adapter48ccbac57 and WLAN53303a5dd. New guard/log
+source26d437fe65f86d79e4eb71d79e6670d99881b962 passed GitHub run48769030708,
+archive integrity and all six actual native import/entrypoint checks; it is not
+loaded over the working session. Its stripped WLAN is4,020,592 bytes versus
+stock3,711,480, both without DWARF sections. Text diagnostics explain the extra
+size. No vendor startup or firmware file changed; vendor module names remain
+quarantined, so automatic loading/persistence is still a separate deployment
+task. Preserve the working session and validate the newer candidate from a
+clean startup rather than hot-replacing WMT/WLAN.
