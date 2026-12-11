@@ -128,6 +128,40 @@ def main():
         assert 'mtk_wcn_wmt_wlan_unreg();\n\t\tgoto exit;' in axi
         debug=(target/'wlan/core/gen4m/include/debug.h').read_text()
         assert 'aucDebugModule[DBG_##_Mod##_IDX] & DBG_CLASS_##_Clz' in debug
+        block=debug[debug.index('#define DBGLOG('):debug.index('#define DISP_STRING')]
+        logtest=r'''
+#include <assert.h>
+#include <stdio.h>
+#define DBG_DISABLE_ALL_LOG 1
+#define DBG_INIT_IDX 0
+#define DBG_CLASS_ERROR 1
+#define DBG_CLASS_WARN 2
+#define DBG_CLASS_TRACE 16
+#define DBG_CLASS_INFO 32
+static unsigned char aucDebugModule[1]={0x2f};
+static int plain,limited;
+#define kalPrint(...) (++plain)
+#define kalPrintLimited(...) (++limited)
+@MACROS@
+int main(void) {
+    DBGLOG(INIT,ERROR,"error %d",1);
+    DBGLOG(INIT,INFO,"info");
+    DBGLOG(INIT,TRACE,"trace stays off");
+    DBGLOG_LIMITED(INIT,WARN,"limited");
+    DBGLOG_MEM8(INIT,INFO,NULL,100);
+    assert(plain==2 && limited==1);
+    aucDebugModule[0]=0;
+    DBGLOG(INIT,ERROR,"masked");
+    DBGLOG_LIMITED(INIT,WARN,"masked");
+    assert(plain==2 && limited==1);
+    puts("PASS: text logging/class mask/rate-limit routing with raw logging disabled");
+    return 0;
+}
+'''.replace('@MACROS@',block)
+        (tmp/'logtest.c').write_text(logtest)
+        subprocess.run([args.cc,'-std=gnu89','-Wall','-Wextra','-Werror',
+                        str(tmp/'logtest.c'),'-o',str(tmp/'logtest.exe')],check=True)
+        subprocess.run([str(tmp/'logtest.exe')],check=True)
         try: a.adapt(target)
         except ValueError: print('PASS: repeated init/log adaptation rejected')
         else: raise AssertionError('Accepted duplicate adaptation')

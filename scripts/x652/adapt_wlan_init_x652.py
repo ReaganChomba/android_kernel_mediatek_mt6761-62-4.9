@@ -56,14 +56,21 @@ static bool g_fgX652ResetReady;''')
     path.write_text(text)
     path = wlan/'include/debug.h'
     text = path.read_text()
+    start=text.index('#if DBG_DISABLE_ALL_LOG\n#define DBGLOG(')
+    end=text.index('#define DISP_STRING',start)
+    macros=['/* X652 text diagnostics; raw memory/firmware dumps stay disabled. */']
     for name, printer in (('DBGLOG', 'kalPrint'), ('DBGLOG_LIMITED', 'kalPrintLimited')):
-        old = '#define ' + name + '(_Mod, _Clz, _Fmt, ...) ((void)0)'
         new = '#define ' + name + '''(_Mod, _Clz, _Fmt, ...) do { \\
 \tif (aucDebugModule[DBG_##_Mod##_IDX] & DBG_CLASS_##_Clz) \\
 \t\t''' + printer + '''("%s [" #_Mod " " #_Clz "] " _Fmt, \\
 \t\t\t __func__, ##__VA_ARGS__); \\
 } while (0)'''
-        text = replace(text, old, new)
+        macros.append(new)
+    macros.extend(('#define DBGFWLOG(_Mod, _Clz, _Fmt, ...) ((void)0)',
+                   '#define TOOL_PRINTLOG(_Mod, _Clz, _Fmt, ...) ((void)0)',
+                   '#define DBGLOG_MEM8(_Mod, _Clz, _Adr, _Len) ((void)0)',
+                   '#define DBGLOG_MEM32(_Mod, _Clz, _Adr, _Len) ((void)0)'))
+    text=text[:start]+'\n'.join(macros)+'\n'+text[end:]
     path.write_text(text)
 
 
