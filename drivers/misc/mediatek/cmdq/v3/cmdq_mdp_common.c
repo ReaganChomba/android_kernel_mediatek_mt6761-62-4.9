@@ -823,6 +823,9 @@ static s32 cmdq_mdp_consume_handle(void)
 	struct cmdqRecStruct *handle, *temp;
 	u32 index;
 	bool acquired = false;
+#ifdef CONFIG_MTK_X652_MDP_META
+	bool force_inorder = false;
+#endif
 	struct CmdqCBkStruct *callback = cmdq_core_get_group_cb();
 
 	CMDQ_PROF_MMP(cmdq_mmp_get_event()->consume_done, MMPROFILE_FLAG_START,
@@ -836,9 +839,20 @@ static s32 cmdq_mdp_consume_handle(void)
 		/* operations for thread list need thread lock */
 		mutex_lock(&mdp_thread_mutex);
 
+#ifdef CONFIG_MTK_X652_MDP_META
+		/* Preserve ordered metadata jobs when an earlier ordered job waits. */
+		if (force_inorder && handle->force_inorder) {
+			mutex_unlock(&mdp_thread_mutex);
+			continue;
+		}
+#endif
 		handle->thread = cmdq_mdp_find_free_thread(handle);
 		if (handle->thread == CMDQ_INVALID_THREAD) {
 			/* no available thread, keep wait */
+#ifdef CONFIG_MTK_X652_MDP_META
+			if (handle->force_inorder)
+				force_inorder = true;
+#endif
 			mutex_unlock(&mdp_thread_mutex);
 			CMDQ_MSG(
 				"fail to get thread handle:0x%p engine:0x%llx\n",

@@ -24,6 +24,7 @@
  */
 
 #include <linux/init.h>
+#include <linux/ksu_hooks.h>
 #include <linux/kd.h>
 #include <linux/kernel.h>
 #include <linux/tracehook.h>
@@ -2289,6 +2290,15 @@ static int check_nnp_nosuid(const struct linux_binprm *bprm,
 
 	if (new_tsec->sid == old_tsec->sid)
 		return 0; /* No change in credentials */
+
+#ifdef CONFIG_KSU_MANUAL_HOOK
+	/* Trusted init launching its root-owned KernelSU daemon from /data.
+	 * Do not exempt NNP, arbitrary su transitions or other nosuid binaries.
+	 */
+	if (nosuid && !nnp &&
+	    ksu_allow_ksud_nosuid(bprm, old_tsec->sid, new_tsec->sid))
+		return 0;
+#endif
 
 	/*
 	 * The only transitions we permit under NNP or nosuid

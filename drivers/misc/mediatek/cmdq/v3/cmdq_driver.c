@@ -16,6 +16,9 @@
 #include "cmdq_virtual.h"
 #include "cmdq_reg.h"
 #include "cmdq_mdp_common.h"
+#ifdef CONFIG_MTK_X652_MDP_META
+#include "cmdq_x652_mdp.h"
+#endif
 #include "cmdq_device.h"
 
 #include "cmdq_helper_ext.h"
@@ -175,6 +178,9 @@ static int cmdq_release(struct inode *pInode, struct file *pFile)
 	/* scan through tasks that created by
 	 * this file node and release them
 	 */
+#ifdef CONFIG_MTK_X652_MDP_META
+	x652_mdp_release(pFile);
+#endif
 	cmdq_mdp_release_task_by_file_node((void *)pNode);
 
 	kfree(pFile->private_data);
@@ -955,6 +961,15 @@ static long cmdq_ioctl(struct file *pf, unsigned int code,
 	case CMDQ_IOCTL_NOTIFY_ENGINE:
 		status = cmdq_driver_ioctl_notify_engine(param);
 		break;
+#ifdef CONFIG_MTK_X652_MDP_META
+	case CMDQ_IOCTL_ASYNC_EXEC:
+	case CMDQ_IOCTL_ASYNC_WAIT:
+	case CMDQ_IOCTL_ALLOC_READBACK_SLOTS:
+	case CMDQ_IOCTL_FREE_READBACK_SLOTS:
+	case CMDQ_IOCTL_READ_READBACK_SLOTS:
+		status = x652_mdp_ioctl(pf, code, param);
+		break;
+#endif
 	default:
 		CMDQ_ERR("unrecognized ioctl 0x%08x\n", code);
 		return -ENOIOCTLCMD;
@@ -981,6 +996,13 @@ static long cmdq_ioctl_compat(struct file *pFile, unsigned int code,
 	case CMDQ_IOCTL_QUERY_CAP_BITS:
 	case CMDQ_IOCTL_QUERY_DTS:
 	case CMDQ_IOCTL_NOTIFY_ENGINE:
+#ifdef CONFIG_MTK_X652_MDP_META
+	case CMDQ_IOCTL_ASYNC_EXEC:
+	case CMDQ_IOCTL_ASYNC_WAIT:
+	case CMDQ_IOCTL_ALLOC_READBACK_SLOTS:
+	case CMDQ_IOCTL_FREE_READBACK_SLOTS:
+	case CMDQ_IOCTL_READ_READBACK_SLOTS:
+#endif
 		/* All ioctl structures should be the same size in
 		 * 32-bit and 64-bit linux.
 		 */

@@ -7,6 +7,13 @@ config MTK_CMDQ
           and notify caller configuration is done.
           Especially for display/MDP.
 
+config MTK_X652_MDP_META
+	bool "X652 stock MDP metadata ioctl ABI"
+	depends on MTK_CMDQ && !MTK_CMDQ_TAB && ARM64 && X652_COMPAT
+	help
+	  Serve the X652 vendor metadata-job and readback-slot commands through
+	  the native CMDQ packet and MDP scheduling frameworks.
+
 config MTK_CMDQ_TAB
 	bool "enable CMDQ Tablet compatibility"
 	help

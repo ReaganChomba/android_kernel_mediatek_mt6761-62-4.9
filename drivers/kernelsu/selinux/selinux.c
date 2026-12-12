@@ -1,4 +1,10 @@
 #include <linux/security.h>
+#include <linux/binfmts.h>
+#include <linux/dcache.h>
+#include <linux/err.h>
+#include <linux/fs.h>
+#include <linux/ksu_hooks.h>
+#include "../ksud.h"
 #include "selinux.h"
 #include "objsec.h"
 #include "linux/version.h"
@@ -8,6 +14,43 @@
 #endif
 
 #define KERNEL_SU_DOMAIN "u:r:su:s0"
+
+/* Android 9 executes the trusted daemon from nosuid /data. Keep the native
+ * SELinux transition checks for every other executable and for all NNP execs.
+ * Ordinary transition/entrypoint permissions are still checked by SELinux.
+ */
+bool ksu_allow_ksud_nosuid(const struct linux_binprm *bprm,
+			 u32 old_sid, u32 new_sid)
+{
+	struct inode *inode;
+	char buffer[128], *path;
+	u32 init_sid, su_sid;
+
+	if (!bprm || !bprm->file ||
+	    (bprm->unsafe & LSM_UNSAFE_NO_NEW_PRIVS) ||
+	    !uid_eq(current_uid(), GLOBAL_ROOT_UID) ||
+	    !uid_eq(current_euid(), GLOBAL_ROOT_UID) ||
+	    strcmp(current->comm, "init"))
+		return false;
+
+	inode = file_inode(bprm->file);
+	if (!S_ISREG(inode->i_mode) ||
+	    !uid_eq(inode->i_uid, GLOBAL_ROOT_UID) ||
+	    (inode->i_mode & (S_IWGRP | S_IWOTH)))
+		return false;
+
+	path = d_path(&bprm->file->f_path, buffer, sizeof(buffer));
+	if (IS_ERR(path) || strcmp(path, KSUD_PATH))
+		return false;
+
+	if (security_secctx_to_secid("u:r:init:s0", sizeof("u:r:init:s0") - 1,
+				    &init_sid) ||
+	    security_secctx_to_secid(KERNEL_SU_DOMAIN,
+				    sizeof(KERNEL_SU_DOMAIN) - 1, &su_sid))
+		return false;
+
+	return init_sid && su_sid && old_sid == init_sid && new_sid == su_sid;
+}
 
 #ifdef CONFIG_KSU_SUSFS
 #define KERNEL_INIT_DOMAIN "u:r:init:s0"

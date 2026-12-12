@@ -79,6 +79,7 @@ obj-y += cmdq_record.o
 obj-y += cmdq_virtual.o
 obj-y += cmdq_device.o
 obj-y += cmdq_driver.o
+obj-$(CONFIG_MTK_X652_MDP_META) += cmdq_x652_mdp.o
 obj-y += cmdq_mmp.o
 obj-y += cmdq_mdp_common.o
 #obj-y += cmdq_prof.o

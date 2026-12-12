@@ -663,6 +663,9 @@ struct cmdqRecStruct {
 	void *running_task;
 	bool jump_replace;	/* jump replace or not */
 	bool finalized;		/* set to true after flush() or startLoop() */
+#ifdef CONFIG_MTK_X652_MDP_META
+	bool force_inorder;	/* stock X652 MDP engine bit 55 */
+#endif
 	CmdqInterruptCB loop_cb;
 	unsigned long loop_user_data;
 	CmdqAsyncFlushCB async_callback;
