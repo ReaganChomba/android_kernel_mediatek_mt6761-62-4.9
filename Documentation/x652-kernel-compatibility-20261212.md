@@ -144,3 +144,42 @@ After a controlled deployment with known-good boot/vendor backups:
 
 Do not mark lag, root-module startup, suspend or network stability resolved
 until those hardware checks pass. This pass does not flash or reboot anything.
+
+## Final CI result
+
+Build48949694969 succeeded for source
+f81dbe2401db16a7b7bd0a6b0f317498008c5e5c on2026-12-12.
+https://github.com/ReaganChomba/android_kernel_mediatek_mt6761-62-4.9/actions/runs/48949694969
+
+The full linked kernel, configured in-tree modules, base/overlay device-tree
+validation, new host guards and six external connectivity reference-module ABI
+manifests passed. Runtime acceptance remains false in those manifests.
+Artifact: x652-kernel-48949694969-1 (125461902 compressed bytes), containing
+images, symbols, staged stripped modules, separate debug files and diagnostics.
+CI confirms four in-tree modules and six connectivity reference modules;
+rebuilding does not authorize installing or hot-reloading them on the live phone.
+
+Warnings are retained in the workspace compiler-diagnostics.json:1046 compiler
+warning occurrences,52 unique diagnostic lines after timestamp removal, mostly
+legacy headers/drivers. None names the changed CMDQ, SELinux or WLAN source
+paths. No compile/link error occurred. A text search also matched the echoed
+workflow source 'except Exception as error:'; that is not a compiler failure.
+This pass does not claim the entire old kernel is warning-free.
+
+Additional ABI closure: all nine group masks read from the real stock table
+at0xffffff8008e9e9f8 exactly match compiled mt6765/cmdq_engine.h constants.
+Stock cmdqMdpClockOn(0xffffff80087c2efc) enables the same active engine IDs
+3,4,5,6,7,8,10,11. Metadata engine IDs and engine_flag bit IDs remain distinct.
+IDA now has x652_mdp_op_meta/readback/wait types, verified wait/register/port
+prototypes, and the typed48-byte local wait request. Group/clock findings were
+also annotated. Decompiled typed wait and PMQOS/clock/group evidence is saved
+in lag_kernel_fixes_20261212/ida-*.txt.
+
+Explicit defensive deviation for invalid input: an oversized readback result
+request (>2048 values) returns EINVAL instead of stock's silent no-op. The valid
+range and zero-count no-op are unchanged. File-owner and active-slot lifetime
+checks also reject unsafe operations instead of reproducing dangling buffers.
+
+Source implementation is now build-validated, not hardware-validated. PERF cap
+ownership, historical RTNL stalls, graphics timing, deep idle and actual root
+module activation remain on the controlled-boot validation list above.
