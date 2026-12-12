@@ -37,7 +37,7 @@ static u32 x652_camera_query(enum x652_raw_sensor sensor,
 	case SENSOR_FEATURE_GET_SENSOR_PDAF_CAPACITY:
 		if (sensor != X652_S5K3P9SX)
 			return ERROR_NONE;
-		value = scenario == 1 || scenario == 2;
+		value = x652_pdaf && (scenario == 1 || scenario == 2);
 		break;
 	case SENSOR_FEATURE_GET_SENSOR_HDR_CAPACITY:
 		/* All five stock callbacks leave this query untouched. */
