@@ -1535,9 +1535,18 @@ static struct device *flashlight_device;
 static dev_t flashlight_devno;
 static struct cdev *flashlight_cdev;
 
+#if defined(CONFIG_X652_COMPAT) && defined(CONFIG_MTK_FLASHLIGHT_AW3644)
+#include <linux/delay.h>
+#include "x652-torch.h"
+#endif
+
 static int fl_init(void)
 {
+#if defined(CONFIG_X652_COMPAT) && defined(CONFIG_MTK_FLASHLIGHT_AW3644)
+	return x652_torch_init();
+#else
 	return 0;
+#endif
 }
 
 static int fl_uninit(void)
@@ -1646,7 +1655,8 @@ static int flashlight_probe(struct platform_device *dev)
 	}
 
 	/* init flashlight */
-	fl_init();
+	if (fl_init())
+		goto err_create_sw_disable_device_file;
 
 	pr_debug("Probe done\n");
 
@@ -1679,6 +1689,9 @@ err_allocate_chrdev:
 
 static int flashlight_remove(struct platform_device *dev)
 {
+#if defined(CONFIG_X652_COMPAT) && defined(CONFIG_MTK_FLASHLIGHT_AW3644)
+	x652_torch_exit();
+#endif
 	fl_uninit();
 
 	/* remove device file */

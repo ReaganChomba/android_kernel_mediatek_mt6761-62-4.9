@@ -9,6 +9,7 @@
 #include "recovered/samsung_timing.h"
 #include "recovered/main2_lifecycle.h"
 #include "recovered/gc5035_state.h"
+#include "native_query.h"
 extern u32 x652_gc5035_set_shutter(u16);
 extern u32 x652_gc5035_set_gain(u16);
 extern u32 x652_gc5035_check_id(u32 *);
@@ -66,6 +67,14 @@ void x652_camera_check_info_layout(void)
 	BUILD_BUG_ON(SENSOR_FEATURE_CHECK_SENSOR_ID != 3041);
 	BUILD_BUG_ON(SENSOR_FEATURE_SET_STREAMING_SUSPEND != 3103);
 	BUILD_BUG_ON(SENSOR_FEATURE_SET_STREAMING_RESUME != 3104);
+	BUILD_BUG_ON(SENSOR_FEATURE_GET_DEFAULT_FRAME_RATE_BY_SCENARIO != 3059);
+	BUILD_BUG_ON(SENSOR_FEATURE_GET_CROP_INFO != 3081);
+	BUILD_BUG_ON(SENSOR_FEATURE_GET_SENSOR_PDAF_CAPACITY != 3089);
+	BUILD_BUG_ON(SENSOR_FEATURE_GET_SENSOR_HDR_CAPACITY != 3098);
+	BUILD_BUG_ON(SENSOR_FEATURE_GET_MIPI_PIXEL_RATE != 3111);
+	BUILD_BUG_ON(SENSOR_FEATURE_GET_PIXEL_RATE != 3119);
+	BUILD_BUG_ON(sizeof(struct SENSOR_WINSIZE_INFO_STRUCT) != 32);
+	BUILD_BUG_ON(offsetof(struct SENSOR_WINSIZE_INFO_STRUCT, w2_tg_size) != 28);
 }
 
 static u32 native_shutter(enum x652_raw_sensor sensor, u64 shutter)
@@ -102,6 +111,13 @@ u32 x652_camera_feature(enum x652_raw_sensor sensor,
 	if (!data || !len || sensor > X652_GC5035)
 		return ERROR_INVALID_PARA;
 	switch (feature) {
+	case SENSOR_FEATURE_GET_DEFAULT_FRAME_RATE_BY_SCENARIO:
+	case SENSOR_FEATURE_GET_CROP_INFO:
+	case SENSOR_FEATURE_GET_MIPI_PIXEL_RATE:
+	case SENSOR_FEATURE_GET_PIXEL_RATE:
+	case SENSOR_FEATURE_GET_SENSOR_PDAF_CAPACITY:
+	case SENSOR_FEATURE_GET_SENSOR_HDR_CAPACITY:
+		return x652_camera_query(sensor, feature, data, len);
 	case SENSOR_FEATURE_GET_PERIOD:
 		if (sensor <= X652_S5KGD1) {
 			period[0] = READ_ONCE(samsung->line);

@@ -53,6 +53,7 @@
 #include <linux/delay.h>
 #include <linux/of.h>
 #include <linux/of_fdt.h>
+#include <linux/of_gpio.h>
 
 #if 1
 struct pinctrl *pinctrlaud;
@@ -154,6 +155,62 @@ static unsigned int extbuck_fan53526_exist;
 
 static DEFINE_MUTEX(gpio_request_mutex);
 
+#ifdef CONFIG_X652_COMPAT
+/* Stock AudDrv_GPIO_probe / Tran_AudDrv_GPIO_EXTAMP_Sel, not the donor's
+ * pinctrl-based three-pulse path. Values come from the recovered board DT. */
+static int x652_extamp_gpio = -ENODEV;
+static u32 x652_extamp_mode, x652_extamp_speech_mode;
+
+static void x652_extamp_probe(struct device *dev)
+{
+	int gpio, ret;
+
+	gpio = of_get_named_gpio(dev->of_node, "extamp_gpio", 0);
+	if (!gpio_is_valid(gpio)) {
+		dev_err(dev, "X652 extamp GPIO unavailable: %d\n", gpio);
+		return;
+	}
+	if (of_property_read_u32(dev->of_node, "extamp_mode", &x652_extamp_mode) ||
+	    of_property_read_u32(dev->of_node, "extamp_speech_mode",
+				 &x652_extamp_speech_mode)) {
+		dev_err(dev, "X652 extamp modes absent\n");
+		return;
+	}
+	ret = devm_gpio_request_one(dev, gpio, GPIOF_OUT_INIT_LOW, "extamp_gpio");
+	if (ret) {
+		dev_err(dev, "X652 extamp GPIO request: %d\n", ret);
+		return;
+	}
+	/* Stock uses non-sleeping raw GPIO writes and 1us edges. */
+	if (gpio_cansleep(gpio)) {
+		dev_err(dev, "X652 extamp requires non-sleeping GPIO\n");
+		return;
+	}
+	x652_extamp_gpio = gpio;
+}
+
+int x652_audio_extamp_select(bool enable, bool speech)
+{
+	u32 i, mode = speech ? x652_extamp_speech_mode : x652_extamp_mode;
+
+	if (!gpio_is_valid(x652_extamp_gpio))
+		return -ENODEV;
+	mutex_lock(&gpio_request_mutex);
+	if (enable) {
+		for (i = 0; i < mode; i++) {
+			gpio_set_value(x652_extamp_gpio, 0);
+			udelay(1);
+			gpio_set_value(x652_extamp_gpio, 1);
+			udelay(1);
+		}
+	} else {
+		gpio_set_value(x652_extamp_gpio, 0);
+	}
+	mutex_unlock(&gpio_request_mutex);
+	return 0;
+}
+#endif
+
 void AudDrv_GPIO_probe(void *dev)
 {
 #if 1
@@ -162,6 +219,9 @@ void AudDrv_GPIO_probe(void *dev)
 
 	pr_debug("%s\n", __func__);
 
+#ifdef CONFIG_X652_COMPAT
+	x652_extamp_probe(dev);
+#endif
 	pinctrlaud = devm_pinctrl_get(dev);
 	if (IS_ERR(pinctrlaud)) {
 		ret = PTR_ERR(pinctrlaud);

@@ -3459,6 +3459,19 @@ static int Speaker_Amp_Set(struct snd_kcontrol *kcontrol,
 }
 static void Ext_Speaker_Amp_Change(bool enable)
 {
+#ifdef CONFIG_X652_COMPAT
+	/* Stock Ext_Speaker_Amp_Set: raw board GPIO pulses, 40ms on / 500us off.
+	 * Both recovered X652 music and speech modes are 1, so no unverified
+	 * speech-state global or new userspace mixer ABI is introduced. */
+	if (x652_audio_extamp_select(enable, false)) {
+		pr_err("X652 external speaker GPIO unavailable\n");
+		return;
+	}
+	if (enable)
+		msleep(40);
+	else
+		udelay(500);
+#else
 	pr_debug("%s(), enable %d\n", __func__, enable);
 #define SPK_WARM_UP_TIME        (25)	/* unit is ms */
 	if (enable) {
@@ -3471,6 +3484,7 @@ static void Ext_Speaker_Amp_Change(bool enable)
 		AudDrv_GPIO_EXTAMP_Select(false, 3);
 		udelay(500);
 	}
+#endif
 }
 static int Ext_Speaker_Amp_Get(struct snd_kcontrol *kcontrol,
 			       struct snd_ctl_elem_value *ucontrol)
