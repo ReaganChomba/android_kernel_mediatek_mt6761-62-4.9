@@ -1,5 +1,20 @@
 # X652 torch, speaker and camera compatibility closure
 
+## Runtime follow-up: build48979568977
+
+Full CI passed for0b5599c2b and the user-authorized boot-only deployment
+completed. The new kernel boots Android with root and the installed module
+set unchanged. The torch node now has the expected0666/sysfs_torch_file
+permissions/label. The external amplifier GPIO is owned and speaker output
+is audible; the user reports clear sound but wrong maximum-volume quality.
+No mixer/NVRAM gain change was made, and audio quality remains unaccepted.
+
+Camera preview remains black. New logs progress beyond the earlier missing
+scenario-FPS response and show ISP frame/DMA/statistic IRQ wait timeouts plus
+unreconstructed features3080/3082/3086/3093/3116/3063. This is an unresolved
+streaming/controller compatibility boundary, not successful camera acceptance.
+The source/pre-deployment account below is retained as the earlier checkpoint.
+
 ## Evidence and scope
 
 2026-12-12 live Android runs source f81dbe240, kernel 4.9.117, build
