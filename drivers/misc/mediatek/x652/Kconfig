@@ -16,6 +16,15 @@ config X652_COMPAT
 	  also builds the reconstructed X652 LinearCharging provider selected by
 	  the board device tree, including its normal dual-linear charging path.
 
+config X652_PNPMGR
+	bool "X652 vendor power and performance event bridge"
+	depends on X652_COMPAT && PM
+	default y
+	help
+	  Restore the stock pnpmgr character ioctl and power/pnpmgr sysfs events
+	  used by the existing X652 ActivityManager, InputMethodManager and vendor
+	  daemon. This does not replace native CPU/GPU or thermal policy.
+
 config MTK_CAM_MAX_NUMBER_OF_CAMERA
 	int "X652 camera slot count"
 

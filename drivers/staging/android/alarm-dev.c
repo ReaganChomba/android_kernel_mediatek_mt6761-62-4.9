@@ -163,8 +163,13 @@ static void alarm_set(enum android_alarm_type alarm_type, struct timespec *ts)
 	u32 alarm_type_mask = 1U << alarm_type;
 	unsigned long flags;
 
+#ifdef CONFIG_X652_COMPAT
+	alarm_dbg(IO, "alarm %d set %ld.%09ld\n", alarm_type,
+		  ts->tv_sec, ts->tv_nsec);
+#else
 	pr_notice("alarm %d set %ld.%09ld\n", alarm_type,
 		  ts->tv_sec, ts->tv_nsec);
+#endif
 	if (alarm_type == ANDROID_ALARM_POWER_ON) {
 		alarm_set_power_on(*ts, false);
 		return;
