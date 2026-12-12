@@ -24,6 +24,8 @@
 #include <linux/delay.h>
 #include <linux/kref.h>
 #include <linux/slab.h>
+#include <linux/proc_fs.h>
+#include <linux/seq_file.h>
 
 /* Exported by the selected drivers/spi/spi-mt65xx-dev.c. */
 extern void mt_spi_enable_master_clk(struct spi_device *spi);
@@ -270,6 +272,30 @@ static const struct file_operations x652_sf_fops = {
 	.llseek = no_llseek,
 };
 
+/*
+ * The stock fingerprint HAL service picks its vendor module from this file and
+ * gives up without it. Stock publishes more device details here; only the line
+ * that the HAL needs is provided.
+ */
+static int x652_sf_devinfo_show(struct seq_file *m, void *unused)
+{
+	seq_puts(m, "[FINGERPRINT=sunwave_tee]\n");
+	return 0;
+}
+
+static int x652_sf_devinfo_open(struct inode *inode, struct file *file)
+{
+	return single_open(file, x652_sf_devinfo_show, NULL);
+}
+
+static const struct file_operations x652_sf_devinfo_fops = {
+	.owner = THIS_MODULE,
+	.open = x652_sf_devinfo_open,
+	.read = seq_read,
+	.llseek = seq_lseek,
+	.release = single_release,
+};
+
 static int x652_sf_probe(struct spi_device *spi)
 {
 	struct x652_sf *sf;
@@ -362,6 +388,8 @@ static int x652_sf_probe(struct spi_device *spi)
 	if (ret)
 		goto fail_irq;
 	spi_set_drvdata(spi, sf);
+	if (!proc_create("rlkdevinfo", 0444, NULL, &x652_sf_devinfo_fops))
+		dev_warn(&spi->dev, "cannot create /proc/rlkdevinfo\n");
 	dev_info(&spi->dev, "X652 Sunwave accepted; /dev/sunwave_fp ready\n");
 	return 0;
 fail_irq:
@@ -392,6 +420,7 @@ static int x652_sf_remove(struct spi_device *spi)
 {
 	struct x652_sf *sf = spi_get_drvdata(spi);
 
+	remove_proc_entry("rlkdevinfo", NULL);
 	mutex_lock(&sf->lock);
 	sf->removed = true;
 	x652_sf_clock(sf, false);
