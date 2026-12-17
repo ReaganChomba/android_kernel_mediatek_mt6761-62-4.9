@@ -25,6 +25,19 @@ config X652_PNPMGR
 	  used by the existing X652 ActivityManager, InputMethodManager and vendor
 	  daemon. This does not replace native CPU/GPU or thermal policy.
 
+config X652_EXT_OTG_VBUS
+	bool "X652 external OTG VBUS boost and OTG_CTL switch"
+	depends on X652_COMPAT && USB_MTK_HDRC && USB_MTK_OTG && PINCTRL
+	depends on MTK_CHARGER && MTK_GAUGE_VERSION = 30
+	default y
+	help
+	  Drive OTG VBUS through the GPIO42 drvvbus_low/high pinctrl states
+	  that the board overlay attaches to otg_iddig, as stock X652 does; the
+	  MT6357 charger provides no OTG boost. Restores the stock
+	  /sys/devices/platform/tran_battery/OTG_CTL switch (off at boot in
+	  normal mode) and its 5 % UI SOC cutoff. Without the switch, ID-pin
+	  host mode still works for externally powered devices.
+
 config MTK_CAM_MAX_NUMBER_OF_CAMERA
 	int "X652 camera slot count"
 

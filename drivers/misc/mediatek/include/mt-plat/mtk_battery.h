@@ -71,5 +71,12 @@ extern signed int battery_get_ibus(void);
 extern signed int battery_get_vbus(void);
 extern signed int battery_get_bat_avg_current(void);
 
+/* X652 external OTG boost low-battery cutoff (drivers/misc/mediatek/usb20). */
+#ifdef CONFIG_X652_EXT_OTG_VBUS
+extern void x652_otg_battery_update(int ui_soc);
+#else
+static inline void x652_otg_battery_update(int ui_soc) {}
+#endif
+
 
 #endif /* End of _FUEL_GAUGE_GM_30_H */

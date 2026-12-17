@@ -450,6 +450,9 @@ void battery_update(struct battery_data *bat_data)
 	if (is_fg_disabled())
 		bat_data->BAT_CAPACITY = 50;
 
+	/* Stock tran_bat_5per_close_otg runs here on the published UI SOC. */
+	x652_otg_battery_update(bat_data->BAT_CAPACITY);
+
 	power_supply_changed(bat_psy);
 }
 

@@ -77,6 +77,10 @@ static struct charger_device *primary_charger;
 #endif
 #endif
 #include <mt-plat/mtk_boot_common.h>
+#ifdef CONFIG_X652_EXT_OTG_VBUS
+#include <linux/pinctrl/consumer.h>
+#include <mt-plat/mtk_battery.h>
+#endif
 
 struct device_node		*usb_node;
 static int iddig_eint_num;
@@ -135,6 +139,111 @@ bool usb20_check_vbus_on(void)
 	return vbus_on;
 }
 
+#ifdef CONFIG_X652_EXT_OTG_VBUS
+/*
+ * X652 sources OTG VBUS from an external boost whose enable line is GPIO42.
+ * The board overlay attaches drvvbus_init/low/high pinctrl states to the
+ * otg_iddig node; the MT6357 charger has no OTG boost. Behaviour follows the
+ * stock mt_ext_otg_init_drvvbus, usb20_extern_otg_ctl, _set_vbus,
+ * tran_sw_close_otg, tran_usb_5per_close_otg and tran_battery OTG_CTL code.
+ */
+static struct pinctrl *x652_drvvbus_pinctrl;
+static struct pinctrl_state *x652_drvvbus_init;
+static struct pinctrl_state *x652_drvvbus_low;
+static struct pinctrl_state *x652_drvvbus_high;
+/* Stock tran_battery OTG_CTL value; off at boot. */
+static bool x652_otg_sw_enable;
+/* Last host request seen by do_host_work (stock otg_state switch). */
+static bool x652_otg_host_requested;
+
+static bool x652_drvvbus_ready(void)
+{
+	return !IS_ERR_OR_NULL(x652_drvvbus_pinctrl) &&
+		!IS_ERR_OR_NULL(x652_drvvbus_low) &&
+		!IS_ERR_OR_NULL(x652_drvvbus_high);
+}
+
+static void usb20_extern_otg_ctl(bool en)
+{
+	DBG(0, "%s : enable<%d>\n", __func__, en);
+
+	/*
+	 * Stock selects unchecked states; refuse when lookup failed. No lock:
+	 * battery_update also calls this, as stock does, from its contexts.
+	 */
+	if (!x652_drvvbus_ready())
+		return;
+
+	if (en) {
+		/* Stock enable sequence: high, low, high with no delays. */
+		pinctrl_select_state(x652_drvvbus_pinctrl, x652_drvvbus_high);
+		pinctrl_select_state(x652_drvvbus_pinctrl, x652_drvvbus_low);
+		pinctrl_select_state(x652_drvvbus_pinctrl, x652_drvvbus_high);
+	} else {
+		pinctrl_select_state(x652_drvvbus_pinctrl, x652_drvvbus_low);
+	}
+}
+
+static void mt_ext_otg_init_drvvbus(struct device *dev)
+{
+	struct pinctrl *pinctrl = devm_pinctrl_get(dev);
+
+	if (IS_ERR(pinctrl)) {
+		DBG(0, "Cannot find usb pinctrl!\n");
+		return;
+	}
+	x652_drvvbus_pinctrl = pinctrl;
+
+	DBG(0, "****%s:before Init Drive VBUS KS!!!!!\n", __func__);
+
+	/* Stock looks up drvvbus_init but never selects it. */
+	x652_drvvbus_init = pinctrl_lookup_state(pinctrl, "drvvbus_init");
+	if (IS_ERR(x652_drvvbus_init))
+		DBG(0, "Cannot find usb pinctrl drvvbus\n");
+
+	x652_drvvbus_low = pinctrl_lookup_state(pinctrl, "drvvbus_low");
+	if (IS_ERR(x652_drvvbus_low)) {
+		DBG(0, "Cannot find usb pinctrl drvvbus_low\n");
+		return;
+	}
+
+	x652_drvvbus_high = pinctrl_lookup_state(pinctrl, "drvvbus_high");
+	if (IS_ERR(x652_drvvbus_high)) {
+		DBG(0, "Cannot find usb pinctrl drvvbus_high\n");
+		return;
+	}
+
+	DBG(0, "****%s:end Init Drive VBUS KS!!!!!\n", __func__);
+}
+
+/* Stock tran_sw_close_otg: normal boot needs the OTG_CTL switch. */
+static bool x652_otg_sw_blocked(void)
+{
+	if (READ_ONCE(x652_otg_sw_enable) || get_boot_mode() != NORMAL_BOOT)
+		return false;
+
+	usb20_extern_otg_ctl(false);
+	return true;
+}
+
+/* Stock tran_usb_5per_close_otg: 1..5 % UI SOC blocks VBUS in normal boot. */
+static bool x652_otg_low_battery_blocked(void)
+{
+	int uisoc;
+
+	if (get_boot_mode() != NORMAL_BOOT)
+		return false;
+
+	uisoc = battery_get_uisoc();
+	if (uisoc == 0 || uisoc > 5)
+		return false;
+
+	usb20_extern_otg_ctl(false);
+	DBG(0, "low battery, ui_soc<%d>, OTG VBUS off\n", uisoc);
+	return true;
+}
+#endif
+
 static void _set_vbus(int is_on)
 {
 #ifdef CONFIG_MTK_CHARGER
@@ -152,6 +261,18 @@ static void _set_vbus(int is_on)
 #endif
 
 	DBG(0, "op<%d>, status<%d>\n", is_on, vbus_on);
+#ifdef CONFIG_X652_EXT_OTG_VBUS
+	if (is_on && !vbus_on) {
+		/* Stock records the request even when VBUS stays off. */
+		vbus_on = true;
+		if (x652_otg_low_battery_blocked() || x652_otg_sw_blocked())
+			return;
+		usb20_extern_otg_ctl(true);
+	} else if (!is_on && vbus_on) {
+		vbus_on = false;
+		usb20_extern_otg_ctl(false);
+	}
+#else
 	if (is_on && !vbus_on) {
 		/* update flag 1st then enable VBUS to make
 		 * host mode correct used by PMIC
@@ -180,7 +301,96 @@ static void _set_vbus(int is_on)
 #endif
 #endif
 	}
+#endif
 }
+
+#ifdef CONFIG_X652_EXT_OTG_VBUS
+static void x652_otg_charging_enable(bool en)
+{
+#if defined(CONFIG_MTK_CHARGER) && CONFIG_MTK_GAUGE_VERSION == 30
+	if (!primary_charger)
+		primary_charger = get_charger_by_name("primary_chg");
+	if (primary_charger)
+		charger_dev_enable(primary_charger, en);
+#endif
+}
+
+/* Stock tran_bat_5per_close_otg, called from battery_update. */
+void x652_otg_battery_update(int ui_soc)
+{
+	if (get_boot_mode() != NORMAL_BOOT || ui_soc > 5)
+		return;
+
+	usb20_extern_otg_ctl(false);
+}
+
+static ssize_t OTG_CTL_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	return sprintf(buf, "%u\n", READ_ONCE(x652_otg_sw_enable));
+}
+
+static ssize_t OTG_CTL_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t size)
+{
+	unsigned int val;
+	int boot_mode, uisoc;
+
+	/* Stock accepts and ignores malformed input. */
+	if (kstrtouint(buf, 10, &val))
+		return size;
+
+	boot_mode = get_boot_mode();
+	uisoc = battery_get_uisoc();
+	if (boot_mode != NORMAL_BOOT || uisoc <= 5) {
+		DBG(0, "Failed to Open OTG: boot_mode = %d, ui_soc = %d\n",
+			boot_mode, uisoc);
+		return size;
+	}
+
+	WRITE_ONCE(x652_otg_sw_enable, val != 0);
+	if (val) {
+		/*
+		 * With a host session already requested, stock pauses charging
+		 * and starts the boost immediately.
+		 */
+		if (READ_ONCE(x652_otg_host_requested)) {
+			x652_otg_charging_enable(false);
+			usb20_extern_otg_ctl(true);
+		}
+	} else {
+		usb20_extern_otg_ctl(false);
+		x652_otg_charging_enable(true);
+	}
+	DBG(0, "tran_otg_ctl = %d\n", val != 0);
+	return size;
+}
+static DEVICE_ATTR(OTG_CTL, 0664, OTG_CTL_show, OTG_CTL_store);
+
+/*
+ * Stock exposes the switch as /sys/devices/platform/tran_battery/OTG_CTL;
+ * vendor init.mt6765.rc and vendor SELinux label that exact path.
+ */
+static int __init x652_otg_ctl_init(void)
+{
+	struct platform_device *pdev;
+	int ret;
+
+	pdev = platform_device_register_simple("tran_battery", -1, NULL, 0);
+	if (IS_ERR(pdev)) {
+		DBG(0, "tran_battery register fail <%ld>\n", PTR_ERR(pdev));
+		return PTR_ERR(pdev);
+	}
+
+	ret = device_create_file(&pdev->dev, &dev_attr_OTG_CTL);
+	if (ret) {
+		DBG(0, "OTG_CTL create fail <%d>\n", ret);
+		platform_device_unregister(pdev);
+	}
+	return ret;
+}
+late_initcall(x652_otg_ctl_init);
+#endif
 
 #if defined(CONFIG_MTK_USB_TYPEC) && defined(CONFIG_TCPC_CLASS)
 static void do_vbus_work(struct work_struct *data)
@@ -567,6 +777,10 @@ static void do_host_work(struct work_struct *data)
 
 	host_on = (work->ops ==
 			CONNECTION_OPS_CONN ? true : false);
+#ifdef CONFIG_X652_EXT_OTG_VBUS
+	/* Stock updates its otg_state switch here, before the mode change. */
+	WRITE_ONCE(x652_otg_host_requested, host_on);
+#endif
 
 	DBG(0, "work start, is_host=%d, host_on=%d\n",
 		mtk_musb->is_host, host_on);
@@ -720,6 +934,9 @@ static int otg_iddig_probe(struct platform_device *pdev)
 		return ret;
 	}
 
+#ifdef CONFIG_X652_EXT_OTG_VBUS
+	mt_ext_otg_init_drvvbus(dev);
+#endif
 	return 0;
 }
 
